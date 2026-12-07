@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Espace Membres &amp; Planning</title>
+  <title>Gestion des Sorties &amp; Moyens Communs</title>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
     .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; background: #f9fafb; }
     label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.9rem; }
-    input, select, textarea { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; }
-    input:read-only { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
+    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
+      width: 100%; padding: 0.5rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit;
+    }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .row-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0.75rem; }
-    @media (max-width: 600px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 650px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; }
+    .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; }
+    .preview-box { margin-top: 0.75rem; padding: 0.6rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.9rem; }
     .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
     button { padding: 0.55rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.9rem; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -26,26 +30,26 @@
     .panel.active { display: block; }
     .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
     .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #dbeafe; color: #1e40af; }
-    #status { margin-top: 0.75rem; font-size: 0.9rem; font-weight: 500; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.92rem; }
+    #status { margin-top: 0.75rem; font-size: 0.92rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
     th, td { border: 1px solid #d1d5db; padding: 0.6rem; text-align: left; vertical-align: middle; }
     th { background: #e5e7eb; }
   </style>
 </head>
 <body>
-  <h1>Espace Membres &amp; Planning</h1>
+  <h1>Planification des Sorties &amp; Moyens Communs</h1>
 
-  <!-- Carte 1 : Identification -->
+  <!-- Carte Identification -->
   <div class="card" id="loginCard">
-    <strong>Identification</strong>
+    <strong>Connexion à votre espace</strong>
     <form id="loginForm">
       <div class="row-2">
         <div>
           <label for="loginId">Identifiant</label>
-          <input type="text" id="loginId" required autocomplete="username" placeholder="ex: alice ou admin1">
+          <input type="text" id="loginId" required autocomplete="username" placeholder="Votre identifiant">
         </div>
         <div>
-          <label for="loginPin">Code PIN personnel</label>
+          <label for="loginPin">Code PIN</label>
           <input type="password" id="loginPin" required autocomplete="current-password" placeholder="Votre code secret">
         </div>
       </div>
@@ -53,35 +57,30 @@
     </form>
   </div>
 
-  <!-- Carte 2 : Espace connecté (masqué avant authentification) -->
+  <!-- Espace connecté -->
   <div id="appArea" style="display:none;">
     <div class="card">
       <div class="user-bar">
         <div>
-          Connecté en tant que <strong id="userName"></strong>
+          Connecté : <strong id="userName"></strong>
           <span class="badge" id="userRole"></span>
+          <span id="userLieuxInfo" style="font-size:0.85rem; color:#4b5563; margin-left:0.5rem;"></span>
         </div>
         <button type="button" id="logoutBtn" class="btn-neutral">Se déconnecter</button>
       </div>
 
-      <!-- Barre d'outils réservée au statut "admin" -->
-      <div id="adminControls" style="display:none;">
+      <!-- Outils réservés au statut "organisateur" -->
+      <div id="orgControls" style="display:none;">
         <div class="toolbar">
-          <button type="button" class="btn-add" data-target="panelAdd">+ Ajouter un événement</button>
-          <button type="button" class="btn-edit" data-target="panelEdit">✎ Modifier / Gérer les inscrits</button>
-          <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer un événement</button>
+          <button type="button" class="btn-add" data-target="panelAdd">+ Programmer une sortie</button>
+          <button type="button" class="btn-edit" data-target="panelEdit">✎ Modifier une sortie</button>
+          <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer une sortie</button>
         </div>
 
         <!-- Menu Ajouter -->
         <div id="panelAdd" class="panel">
-          <strong>Nouvel événement</strong>
+          <strong>Nouvelle sortie</strong>
           <form id="addForm">
-            <label for="addId">Identifiant (ID unique, sans espace)</label>
-            <input type="text" id="addId" required pattern="[a-zA-Z0-9_-]+" placeholder="ex: sortie-2026-12-10">
-
-            <label for="addNom">Titre de l'événement</label>
-            <input type="text" id="addNom" required minlength="2" maxlength="120" placeholder="ex: Sortie matinée">
-
             <div class="row-3">
               <div>
                 <label for="addDate">Date du jour</label>
@@ -97,31 +96,34 @@
               </div>
             </div>
 
-            <label for="addDesc">Description (optionnelle)</label>
-            <input type="text" id="addDesc" maxlength="500" placeholder="ex: Départ devant la mairie">
+            <label for="addLieu">Lieu de la sortie (vos lieux autorisés)</label>
+            <select id="addLieu" required></select>
 
-            <label for="addParticipants">Participants invités (un e-mail par ligne ou séparés par des virgules)</label>
-            <textarea id="addParticipants" rows="3" placeholder="alice@exemple.fr&#10;bob@exemple.fr"></textarea>
+            <label>Moyens communs utilisés</label>
+            <div id="addMoyensGroup" class="checkbox-group"></div>
 
-            <button type="submit" class="btn-add" style="margin-top:1rem;">Créer l'événement</button>
+            <div class="preview-box" id="addPreview">Aperçu nom de sortie : (complétez les champs)</div>
+
+            <label for="addComment">Commentaire (optionnel)</label>
+            <input type="text" id="addComment" maxlength="500" placeholder="Précisions sur la sortie...">
+
+            <label for="addParticipants">Participants pré-inscrits (un e-mail par ligne, optionnel)</label>
+            <textarea id="addParticipants" rows="2" placeholder="lucmail@gmail.com"></textarea>
+
+            <button type="submit" class="btn-add" style="margin-top:1rem;">Valider et réserver les moyens</button>
           </form>
         </div>
 
         <!-- Menu Modifier -->
         <div id="panelEdit" class="panel">
-          <strong>Modifier un événement ou gérer les inscriptions</strong>
-          <label for="editSelect">Choisir l'identifiant (ID) de l'événement</label>
+          <strong>Modifier une de vos sorties</strong>
+          <label for="editSelect">Choisir la sortie à modifier</label>
           <select id="editSelect">
-            <option value="">-- Sélectionnez un ID --</option>
+            <option value="">-- Sélectionnez une sortie --</option>
           </select>
 
           <form id="editForm" style="display:none;">
-            <label for="editId">Identifiant (non modifiable)</label>
-            <input type="text" id="editId" readonly>
-
-            <label for="editNom">Titre de l'événement</label>
-            <input type="text" id="editNom" required minlength="2" maxlength="120">
-
+            <input type="hidden" id="editId">
             <div class="row-3">
               <div>
                 <label for="editDate">Date du jour</label>
@@ -137,11 +139,19 @@
               </div>
             </div>
 
-            <label for="editDesc">Description</label>
-            <input type="text" id="editDesc" maxlength="500">
+            <label for="editLieu">Lieu de la sortie</label>
+            <select id="editLieu" required></select>
 
-            <label for="editParticipants">Participants inscrits (ajoutez ou retirez des adresses e-mail)</label>
-            <textarea id="editParticipants" rows="4" placeholder="Une adresse e-mail par ligne"></textarea>
+            <label>Moyens communs utilisés</label>
+            <div id="editMoyensGroup" class="checkbox-group"></div>
+
+            <div class="preview-box" id="editPreview">Aperçu nom de sortie</div>
+
+            <label for="editComment">Commentaire</label>
+            <input type="text" id="editComment" maxlength="500">
+
+            <label for="editParticipants">Participants inscrits (un e-mail par ligne)</label>
+            <textarea id="editParticipants" rows="3"></textarea>
 
             <button type="submit" class="btn-edit" style="margin-top:1rem;">Enregistrer les modifications</button>
           </form>
@@ -149,11 +159,11 @@
 
         <!-- Menu Supprimer -->
         <div id="panelDelete" class="panel">
-          <strong>Supprimer un événement</strong>
+          <strong>Supprimer une de vos sorties</strong>
           <form id="deleteForm">
-            <label for="deleteSelect">Choisir l'identifiant (ID) à supprimer</label>
+            <label for="deleteSelect">Choisir la sortie à supprimer</label>
             <select id="deleteSelect" required>
-              <option value="">-- Sélectionnez un ID --</option>
+              <option value="">-- Sélectionnez une sortie --</option>
             </select>
             <button type="submit" class="btn-del" style="margin-top:1rem;">Confirmer la suppression</button>
           </form>
@@ -161,16 +171,17 @@
       </div>
     </div>
 
-    <h2>Événements planifiés</h2>
-    <button type="button" id="refreshBtn" class="btn-neutral">Actualiser la liste</button>
+    <h2>Sorties programmées</h2>
+    <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
     <table>
       <thead>
         <tr>
-          <th>Événement</th>
-          <th>Date</th>
-          <th>Horaires</th>
-          <th>Participation</th>
-          <th>Mon inscription</th>
+          <th>Nom de la sortie</th>
+          <th>Lieu</th>
+          <th>Moyens</th>
+          <th>Commentaire</th>
+          <th>Inscrits</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody id="tableBody"></tbody>
@@ -184,28 +195,29 @@
 
     const loginCard = document.getElementById('loginCard');
     const appArea = document.getElementById('appArea');
-    const adminControls = document.getElementById('adminControls');
+    const orgControls = document.getElementById('orgControls');
     const statusDiv = document.getElementById('status');
     const tableBody = document.getElementById('tableBody');
     const editSelect = document.getElementById('editSelect');
     const deleteSelect = document.getElementById('deleteSelect');
     const editForm = document.getElementById('editForm');
 
-    let sessionCreds = null; // { identifiant, pin }
-    let currentUser = null;  // { identifiant, nom, email, statut }
+    let sessionCreds = null;
+    let currentUser = null;
+    let availableMoyens = [];
     let cachedRecords = [];
 
     function toIsoWithOffset(dateStr, timeStr) {
       const localDate = new Date(`${dateStr}T${timeStr}:00`);
       const tzOffsetMin = -localDate.getTimezoneOffset();
       const sign = tzOffsetMin >= 0 ? '+' : '-';
-      const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, '0');
+      const pad = n => String(Math.floor(Math.abs(n))).padStart(2, '0');
       return `${dateStr}T${timeStr}:00${sign}${pad(tzOffsetMin / 60)}:${pad(tzOffsetMin % 60)}`;
     }
 
     function splitIsoToLocal(isoStr) {
       const d = new Date(isoStr);
-      const pad = (n) => String(n).padStart(2, '0');
+      const pad = n => String(n).padStart(2, '0');
       return {
         date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
         time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -216,26 +228,32 @@
       return [...new Set(rawText.split(/[\n,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
     }
 
+    function formatNomSortiePreview(dateStr, startStr, endStr, lieu, moyensArr) {
+      if (!dateStr || !startStr || !endStr || !lieu || !moyensArr.length) {
+        return 'Aperçu nom de sortie : (complétez date, heures, lieu et moyens)';
+      }
+      const d = new Date(`${dateStr}T${startStr}:00`);
+      const jours = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+      const pad = n => String(n).padStart(2, '0');
+      const datePart = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${String(d.getFullYear()).slice(-2)}`;
+      return `Aperçu : ${jours[d.getDay()]} ${datePart} / ${startStr} - ${endStr} / ${lieu} ${moyensArr.join('&')}`;
+    }
+
     async function callApi(payload) {
       const buttons = document.querySelectorAll('button');
       buttons.forEach(b => b.disabled = true);
-      statusDiv.textContent = 'Communication sécurisée en cours...';
+      statusDiv.textContent = 'Traitement en cours...';
 
       try {
         const res = await fetch(WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...sessionCreds,
-            ...payload
-          })
+          body: JSON.stringify({ ...sessionCreds, ...payload })
         });
-
         if (!res.ok) {
           const msg = await res.text();
           throw new Error(msg || `Erreur serveur (${res.status})`);
         }
-
         const data = await res.json();
         statusDiv.textContent = '';
         return data;
@@ -258,11 +276,19 @@
       try {
         const data = await callApi({ action: 'list' });
         currentUser = data.user;
+        availableMoyens = data.moyens || [];
         cachedRecords = data.records || [];
 
-        document.getElementById('userName').textContent = `${currentUser.nom} (${currentUser.email})`;
-        document.getElementById('userRole').textContent = currentUser.statut === 'admin' ? 'Administrateur' : 'Membre';
-        adminControls.style.display = currentUser.statut === 'admin' ? 'block' : 'none';
+        const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
+        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt} (${currentUser.email})`;
+        document.getElementById('userRole').textContent = currentUser.statut === 'organisateur' ? 'Organisateur' : 'Participant';
+        document.getElementById('userLieuxInfo').textContent =
+          currentUser.statut === 'organisateur' ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
+
+        orgControls.style.display = currentUser.statut === 'organisateur' ? 'block' : 'none';
+        if (currentUser.statut === 'organisateur') {
+          initOrganizerForms();
+        }
 
         loginCard.style.display = 'none';
         appArea.style.display = 'block';
@@ -272,7 +298,6 @@
       }
     });
 
-    // Déconnexion
     document.getElementById('logoutBtn').addEventListener('click', () => {
       sessionCreds = null;
       currentUser = null;
@@ -280,75 +305,118 @@
       document.getElementById('loginForm').reset();
       appArea.style.display = 'none';
       loginCard.style.display = 'block';
-      statusDiv.textContent = 'Vous êtes déconnecté.';
+      statusDiv.textContent = 'Déconnecté.';
     });
+
+    function initOrganizerForms() {
+      // Remplir les listes déroulantes des lieux autorisés
+      ['addLieu', 'editLieu'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        sel.textContent = '';
+        currentUser.lieux.forEach(lieu => {
+          const opt = document.createElement('option');
+          opt.value = lieu;
+          opt.textContent = lieu;
+          sel.appendChild(opt);
+        });
+      });
+
+      // Remplir les cases à cocher des moyens communs
+      ['addMoyensGroup', 'editMoyensGroup'].forEach(groupId => {
+        const container = document.getElementById(groupId);
+        container.textContent = '';
+        availableMoyens.forEach(m => {
+          const lbl = document.createElement('label');
+          lbl.className = 'checkbox-item';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = m.abreviation;
+          cb.addEventListener('change', updatePreviews);
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(`${m.moyenName} (${m.abreviation})`));
+          container.appendChild(lbl);
+        });
+      });
+
+      ['addDate', 'addStart', 'addEnd', 'addLieu', 'editDate', 'editStart', 'editEnd', 'editLieu'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updatePreviews);
+      });
+      updatePreviews();
+    }
+
+    function getCheckedMoyens(groupId) {
+      return Array.from(document.querySelectorAll(`#${groupId} input:checked`)).map(cb => cb.value);
+    }
+
+    function updatePreviews() {
+      document.getElementById('addPreview').textContent = formatNomSortiePreview(
+        document.getElementById('addDate').value,
+        document.getElementById('addStart').value,
+        document.getElementById('addEnd').value,
+        document.getElementById('addLieu').value,
+        getCheckedMoyens('addMoyensGroup')
+      );
+      document.getElementById('editPreview').textContent = formatNomSortiePreview(
+        document.getElementById('editDate').value,
+        document.getElementById('editStart').value,
+        document.getElementById('editEnd').value,
+        document.getElementById('editLieu').value,
+        getCheckedMoyens('editMoyensGroup')
+      );
+    }
 
     function renderApp() {
       renderTable(cachedRecords);
-      if (currentUser?.statut === 'admin') {
-        populateDropdowns(cachedRecords);
+      if (currentUser?.statut === 'organisateur') {
+        populateOrganizerSelects(cachedRecords);
       }
     }
 
     function renderTable(records) {
       tableBody.textContent = '';
-
       if (!records.length) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
-        cell.colSpan = 5;
-        cell.textContent = 'Aucun événement planifié.';
+        cell.colSpan = 6;
+        cell.textContent = 'Aucune sortie programmée.';
         row.appendChild(cell);
         tableBody.appendChild(row);
         return;
       }
 
       const fragment = document.createDocumentFragment();
-
       records.forEach(item => {
         const row = document.createElement('tr');
-        const startObj = new Date(item.debut);
-        const endObj = new Date(item.fin);
-
-        const eventLabel = item.description ? `${item.nom} — ${item.description}` : item.nom;
-        const dateLabel = startObj.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
-        const timeLabel = `${startObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} – ${endObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-
-        // Affichage conforme RGPD : liste complète pour admin, compteur simple pour membre
-        const participationLabel = currentUser.statut === 'admin'
-          ? (item.participants.length ? `${item.nbInscrits} inscrit(s) : ${item.participants.join(', ')}` : '0 inscrit')
+        const inscritsTxt = currentUser.statut === 'organisateur'
+          ? (item.participants.length ? `${item.nbInscrits} : ${item.participants.join(', ')}` : '0 inscrit')
           : `${item.nbInscrits} inscrit(s)`;
 
-        [eventLabel, dateLabel, timeLabel, participationLabel].forEach(val => {
-          const cell = document.createElement('td');
-          cell.textContent = val;
-          row.appendChild(cell);
+        [item.nomSortie, item.lieu, item.moyensUtilises.join(' & '), item.commentaire || '—', inscritsTxt].forEach(val => {
+          const td = document.createElement('td');
+          td.textContent = val;
+          row.appendChild(td);
         });
 
-        // Colonne bouton d'inscription / désinscription rapide en un clic
-        const actionCell = document.createElement('td');
-        const toggleBtn = document.createElement('button');
-        toggleBtn.type = 'button';
-        toggleBtn.className = item.estInscrit ? 'btn-del' : 'btn-add';
-        toggleBtn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
-        toggleBtn.addEventListener('click', async () => {
+        // Bouton d'inscription/désinscription pour les participants (et organisateurs souhaitant participer)
+        const actionTd = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = item.estInscrit ? 'btn-del' : 'btn-add';
+        btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
+        btn.addEventListener('click', async () => {
           const data = await callApi({ action: 'toggle_inscription', id: item.id });
           cachedRecords = data.records || [];
           renderApp();
-          statusDiv.textContent = item.estInscrit
-            ? 'Désinscription enregistrée et agenda mis à jour.'
-            : 'Inscription confirmée ! Une invitation a été envoyée sur votre agenda.';
+          statusDiv.textContent = item.estInscrit ? 'Désinscription confirmée.' : 'Inscription confirmée !';
         });
-        actionCell.appendChild(toggleBtn);
-        row.appendChild(actionCell);
+        actionTd.appendChild(btn);
+        row.appendChild(actionTd);
 
         fragment.appendChild(row);
       });
-
       tableBody.appendChild(fragment);
     }
 
-    // Navigation entre panneaux admin
     document.querySelectorAll('.toolbar button').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.target;
@@ -360,20 +428,22 @@
       });
     });
 
-    function populateDropdowns(records) {
-      [editSelect, deleteSelect].forEach(selectEl => {
-        selectEl.textContent = '';
-        const defaultOpt = document.createElement('option');
-        defaultOpt.value = '';
-        defaultOpt.textContent = '-- Sélectionnez un ID --';
-        selectEl.appendChild(defaultOpt);
+    function populateOrganizerSelects(records) {
+      // L'organisateur ne peut modifier/supprimer que les sorties de ses lieux autorisés
+      const editableRecords = records.filter(r => r.canEdit);
 
-        records.forEach(r => {
+      [editSelect, deleteSelect].forEach(sel => {
+        sel.textContent = '';
+        const def = document.createElement('option');
+        def.value = '';
+        def.textContent = '-- Sélectionnez une sortie --';
+        sel.appendChild(def);
+
+        editableRecords.forEach(r => {
           const opt = document.createElement('option');
-          const dateTxt = new Date(r.debut).toLocaleDateString('fr-FR');
           opt.value = r.id;
-          opt.textContent = `${r.id} — ${r.nom} (${dateTxt})`;
-          selectEl.appendChild(opt);
+          opt.textContent = r.nomSortie;
+          sel.appendChild(opt);
         });
       });
       editForm.style.display = 'none';
@@ -389,42 +459,53 @@
       const endParts = splitIsoToLocal(selected.fin);
 
       document.getElementById('editId').value = selected.id;
-      document.getElementById('editNom').value = selected.nom;
       document.getElementById('editDate').value = startParts.date;
       document.getElementById('editStart').value = startParts.time;
       document.getElementById('editEnd').value = endParts.time;
-      document.getElementById('editDesc').value = selected.description || '';
+      document.getElementById('editLieu').value = selected.lieu;
+      document.getElementById('editComment').value = selected.commentaire || '';
       document.getElementById('editParticipants').value = (selected.participants || []).join('\n');
+
+      document.querySelectorAll('#editMoyensGroup input').forEach(cb => {
+        cb.checked = selected.moyensUtilises.includes(cb.value);
+      });
+
+      updatePreviews();
       editForm.style.display = 'block';
     });
 
     document.getElementById('addForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newId = document.getElementById('addId').value.trim();
       const dateStr = document.getElementById('addDate').value;
       const startStr = document.getElementById('addStart').value;
       const endStr = document.getElementById('addEnd').value;
+      const moyens = getCheckedMoyens('addMoyensGroup');
 
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
         return;
       }
+      if (!moyens.length) {
+        statusDiv.textContent = 'Erreur : Cochez au moins un moyen commun.';
+        return;
+      }
 
       const data = await callApi({
         action: 'create',
-        id: newId,
-        nom: document.getElementById('addNom').value.trim(),
         debut: toIsoWithOffset(dateStr, startStr),
         fin: toIsoWithOffset(dateStr, endStr),
-        description: document.getElementById('addDesc').value.trim(),
+        lieu: document.getElementById('addLieu').value,
+        moyensUtilises: moyens,
+        commentaire: document.getElementById('addComment').value.trim(),
         participants: parseEmails(document.getElementById('addParticipants').value)
       });
 
       cachedRecords = data.records || [];
       renderApp();
       e.target.reset();
+      updatePreviews();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Événement créé et synchronisé avec Google Agenda.';
+      statusDiv.textContent = 'Sortie programmée et calendriers des moyens mis à jour !';
     });
 
     editForm.addEventListener('submit', async (e) => {
@@ -432,39 +513,45 @@
       const dateStr = document.getElementById('editDate').value;
       const startStr = document.getElementById('editStart').value;
       const endStr = document.getElementById('editEnd').value;
+      const moyens = getCheckedMoyens('editMoyensGroup');
 
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
         return;
       }
+      if (!moyens.length) {
+        statusDiv.textContent = 'Erreur : Cochez au moins un moyen commun.';
+        return;
+      }
 
       const data = await callApi({
         action: 'update',
-        id: document.getElementById('editId').value.trim(),
-        nom: document.getElementById('editNom').value.trim(),
+        id: document.getElementById('editId').value,
         debut: toIsoWithOffset(dateStr, startStr),
         fin: toIsoWithOffset(dateStr, endStr),
-        description: document.getElementById('editDesc').value.trim(),
+        lieu: document.getElementById('editLieu').value,
+        moyensUtilises: moyens,
+        commentaire: document.getElementById('editComment').value.trim(),
         participants: parseEmails(document.getElementById('editParticipants').value)
       });
 
       cachedRecords = data.records || [];
       renderApp();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Événement et invitations mis à jour.';
+      statusDiv.textContent = 'Sortie et calendriers mis à jour.';
     });
 
     document.getElementById('deleteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const targetId = deleteSelect.value;
       if (!targetId) return;
-      if (!confirm(`Supprimer définitivement l'événement "${targetId}" ?`)) return;
+      if (!confirm('Supprimer définitivement cette sortie et libérer les moyens communs ?')) return;
 
       const data = await callApi({ action: 'delete', id: targetId });
       cachedRecords = data.records || [];
       renderApp();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Événement supprimé.';
+      statusDiv.textContent = 'Sortie supprimée et moyens libérés.';
     });
 
     document.getElementById('refreshBtn').addEventListener('click', async () => {
