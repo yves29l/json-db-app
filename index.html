@@ -107,7 +107,7 @@
             <label for="addComment">Commentaire (optionnel)</label>
             <input type="text" id="addComment" maxlength="500" placeholder="Précisions sur la sortie...">
 
-            <label for="addParticipants">Participants pré-inscrits (un e-mail par ligne, optionnel)</label>
+            <label for="addParticipants">Participants inscrits (un e-mail par ligne, optionnel)</label>
             <textarea id="addParticipants" rows="2" placeholder="lucmail@gmail.com"></textarea>
 
             <button type="submit" class="btn-add" style="margin-top:1rem;">Valider et réserver les moyens</button>
@@ -181,7 +181,7 @@
           <th>Moyens</th>
           <th>Commentaire</th>
           <th>Inscrits</th>
-          <th>Action</th>
+          <th id="actionColHeader" style="display:none;">Action</th>
         </tr>
       </thead>
       <tbody id="tableBody"></tbody>
@@ -196,6 +196,7 @@
     const loginCard = document.getElementById('loginCard');
     const appArea = document.getElementById('appArea');
     const orgControls = document.getElementById('orgControls');
+    const actionColHeader = document.getElementById('actionColHeader');
     const statusDiv = document.getElementById('status');
     const tableBody = document.getElementById('tableBody');
     const editSelect = document.getElementById('editSelect');
@@ -265,7 +266,6 @@
       }
     }
 
-    // Connexion
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       sessionCreds = {
@@ -279,14 +279,21 @@
         availableMoyens = data.moyens || [];
         cachedRecords = data.records || [];
 
-        const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
-        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt} (${currentUser.email})`;
-        document.getElementById('userRole').textContent = currentUser.statut === 'organisateur' ? 'Organisateur' : 'Participant';
-        document.getElementById('userLieuxInfo').textContent =
-          currentUser.statut === 'organisateur' ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
+        const isOrg = currentUser.statut === 'organisateur';
+        const isPart = currentUser.statut === 'participant';
 
-        orgControls.style.display = currentUser.statut === 'organisateur' ? 'block' : 'none';
-        if (currentUser.statut === 'organisateur') {
+        const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
+        const emailTxt = currentUser.email ? ` (${currentUser.email})` : '';
+        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}${emailTxt}`;
+        document.getElementById('userRole').textContent = isOrg ? 'Organisateur' : 'Participant';
+        document.getElementById('userLieuxInfo').textContent =
+          isOrg ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
+
+        // Outils d'organisation réservés aux organisateurs ; colonne Action réservée aux participants
+        orgControls.style.display = isOrg ? 'block' : 'none';
+        actionColHeader.style.display = isPart ? '' : 'none';
+
+        if (isOrg) {
           initOrganizerForms();
         }
 
@@ -309,7 +316,6 @@
     });
 
     function initOrganizerForms() {
-      // Remplir les listes déroulantes des lieux autorisés
       ['addLieu', 'editLieu'].forEach(selId => {
         const sel = document.getElementById(selId);
         sel.textContent = '';
@@ -321,7 +327,6 @@
         });
       });
 
-      // Remplir les cases à cocher des moyens communs
       ['addMoyensGroup', 'editMoyensGroup'].forEach(groupId => {
         const container = document.getElementById(groupId);
         container.textContent = '';
@@ -373,11 +378,13 @@
     }
 
     function renderTable(records) {
+      const isPart = currentUser.statut === 'participant';
       tableBody.textContent = '';
+
       if (!records.length) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
-        cell.colSpan = 6;
+        cell.colSpan = isPart ? 6 : 5;
         cell.textContent = 'Aucune sortie programmée.';
         row.appendChild(cell);
         tableBody.appendChild(row);
@@ -397,20 +404,24 @@
           row.appendChild(td);
         });
 
-        // Bouton d'inscription/désinscription pour les participants (et organisateurs souhaitant participer)
-        const actionTd = document.createElement('td');
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = item.estInscrit ? 'btn-del' : 'btn-add';
-        btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
-        btn.addEventListener('click', async () => {
-          const data = await callApi({ action: 'toggle_inscription', id: item.id });
-          cachedRecords = data.records || [];
-          renderApp();
-          statusDiv.textContent = item.estInscrit ? 'Désinscription confirmée.' : 'Inscription confirmée !';
-        });
-        actionTd.appendChild(btn);
-        row.appendChild(actionTd);
+        // Colonne Action + bouton M'inscrire / Me désinscrire affichés UNIQUEMENT pour les participants
+        if (isPart) {
+          const actionTd = document.createElement('td');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = item.estInscrit ? 'btn-del' : 'btn-add';
+          btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
+          btn.addEventListener('click', async () => {
+            const data = await callApi({ action: 'toggle_inscription', id: item.id });
+            cachedRecords = data.records || [];
+            renderApp();
+            statusDiv.textContent = item.estInscrit
+              ? 'Désinscription enregistrée et agenda mis à jour.'
+              : 'Inscription confirmée ! Une invitation a été envoyée sur votre agenda.';
+          });
+          actionTd.appendChild(btn);
+          row.appendChild(actionTd);
+        }
 
         fragment.appendChild(row);
       });
@@ -429,7 +440,6 @@
     });
 
     function populateOrganizerSelects(records) {
-      // L'organisateur ne peut modifier/supprimer que les sorties de ses lieux autorisés
       const editableRecords = records.filter(r => r.canEdit);
 
       [editSelect, deleteSelect].forEach(sel => {
@@ -505,7 +515,7 @@
       e.target.reset();
       updatePreviews();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie programmée et calendriers des moyens mis à jour !';
+      statusDiv.textContent = 'Sortie créée et invitations envoyées (calendrier principal, moyens et organisateurs du lieu).';
     });
 
     editForm.addEventListener('submit', async (e) => {
@@ -538,20 +548,20 @@
       cachedRecords = data.records || [];
       renderApp();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie et calendriers mis à jour.';
+      statusDiv.textContent = 'Sortie et invitations mises à jour.';
     });
 
     document.getElementById('deleteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const targetId = deleteSelect.value;
       if (!targetId) return;
-      if (!confirm('Supprimer définitivement cette sortie et libérer les moyens communs ?')) return;
+      if (!confirm('Supprimer définitivement cette sortie et annuler toutes les invitations ?')) return;
 
       const data = await callApi({ action: 'delete', id: targetId });
       cachedRecords = data.records || [];
       renderApp();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie supprimée et moyens libérés.';
+      statusDiv.textContent = 'Sortie supprimée et invitations annulées.';
     });
 
     document.getElementById('refreshBtn').addEventListener('click', async () => {
