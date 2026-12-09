@@ -6,34 +6,49 @@
   <title>Gestion des Sorties &amp; Moyens Communs</title>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
-    .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; background: #f9fafb; }
-    label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.9rem; }
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 1.25rem auto; padding: 0 0.75rem; line-height: 1.45; color: #1f2937; }
+    h1 { font-size: 1.45rem; margin-bottom: 1rem; }
+    h2 { font-size: 1.2rem; margin: 1.25rem 0 0.6rem; }
+    .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; background: #f9fafb; }
+    label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.88rem; }
     input[type="text"], input[type="password"], input[type="date"], input[type="time"], select {
-      width: 100%; padding: 0.5rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit;
+      width: 100%; padding: 0.45rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; font-size: 0.9rem;
     }
+    /* Réduction de la taille des caractères dans les menus déroulants (mobile & desktop) */
+    select, select option { font-size: 0.82rem; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .row-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0.75rem; }
-    @media (max-width: 650px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; }
+    @media (max-width: 650px) {
+      body { margin: 0.75rem auto; padding: 0 0.55rem; }
+      h1 { font-size: 1.25rem; }
+      h2 { font-size: 1.08rem; }
+      .card { padding: 0.85rem; }
+      .row-2, .row-3 { grid-template-columns: 1fr; gap: 0.4rem; }
+      select, select option { font-size: 0.74rem; }
+    }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.88rem; }
     .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; }
-    .preview-box { margin-top: 0.75rem; padding: 0.6rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.9rem; }
-    .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
-    button { padding: 0.55rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.9rem; }
+    .preview-box { margin-top: 0.75rem; padding: 0.55rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.82rem; word-break: break-word; }
+    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
+    button { padding: 0.5rem 0.85rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: #2563eb; }
     .btn-add { background: #16a34a; }
     .btn-edit { background: #2563eb; }
     .btn-del { background: #dc2626; }
     .btn-neutral { background: #4b5563; }
-    .panel { display: none; border-top: 1px solid #d1d5db; margin-top: 1rem; padding-top: 1rem; }
+    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; margin-top: 0.35rem; }
+    .panel { display: none; border-top: 1px solid #d1d5db; margin-top: 0.85rem; padding-top: 0.85rem; }
     .panel.active { display: block; }
-    .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #dbeafe; color: #1e40af; }
-    #status { margin-top: 0.75rem; font-size: 0.92rem; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
-    th, td { border: 1px solid #d1d5db; padding: 0.6rem; text-align: left; vertical-align: middle; }
-    th { background: #e5e7eb; }
+    .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.9rem; }
+    .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #dbeafe; color: #1e40af; }
+    #status { margin-top: 0.75rem; font-size: 0.88rem; font-weight: 600; }
+
+    /* Liste compacte des sorties programmées (compatible mobile) */
+    .sorties-list { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+    .sortie-item { padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; margin-bottom: 0.55rem; }
+    .sortie-line1 { font-weight: 600; font-size: 0.88rem; color: #111827; word-break: break-word; }
+    .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.84rem; color: #374151; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -64,7 +79,7 @@
         <div>
           Connecté : <strong id="userName"></strong>
           <span class="badge" id="userRole"></span>
-          <span id="userLieuxInfo" style="font-size:0.85rem; color:#4b5563; margin-left:0.5rem;"></span>
+          <span id="userLieuxInfo" style="display:block; font-size:0.8rem; color:#4b5563; margin-top:0.2rem;"></span>
         </div>
         <button type="button" id="logoutBtn" class="btn-neutral">Se déconnecter</button>
       </div>
@@ -72,9 +87,9 @@
       <!-- Outils réservés au statut "organisateur" -->
       <div id="orgControls" style="display:none;">
         <div class="toolbar">
-          <button type="button" class="btn-add" data-target="panelAdd">+ Programmer une sortie</button>
-          <button type="button" class="btn-edit" data-target="panelEdit">✎ Modifier une sortie</button>
-          <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer une sortie</button>
+          <button type="button" class="btn-add" data-target="panelAdd">+ Programmer</button>
+          <button type="button" class="btn-edit" data-target="panelEdit">✎ Modifier</button>
+          <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer</button>
         </div>
 
         <!-- Menu Ajouter -->
@@ -171,21 +186,9 @@
       </div>
     </div>
 
-    <h2>Sorties programmées</h2>
+    <h2>Liste des sorties programmées :</h2>
     <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
-    <table>
-      <thead>
-        <tr>
-          <th>Nom de la sortie</th>
-          <th>Lieu</th>
-          <th>Moyens</th>
-          <th>Commentaire</th>
-          <th>Participants</th>
-          <th id="actionColHeader" style="display:none;">Action</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody"></tbody>
-    </table>
+    <ul id="sortiesList" class="sorties-list"></ul>
   </div>
 
   <div id="status"></div>
@@ -196,9 +199,8 @@
     const loginCard = document.getElementById('loginCard');
     const appArea = document.getElementById('appArea');
     const orgControls = document.getElementById('orgControls');
-    const actionColHeader = document.getElementById('actionColHeader');
     const statusDiv = document.getElementById('status');
-    const tableBody = document.getElementById('tableBody');
+    const sortiesList = document.getElementById('sortiesList');
     const editSelect = document.getElementById('editSelect');
     const deleteSelect = document.getElementById('deleteSelect');
     const editForm = document.getElementById('editForm');
@@ -224,6 +226,14 @@
         date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
         time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
       };
+    }
+
+    // Tronque le commentaire à 15 caractères max en remplaçant les 3 derniers par "..."
+    function formatShortComment(comment) {
+      const clean = String(comment || '').trim();
+      if (!clean) return '';
+      if (clean.length <= 15) return clean;
+      return clean.slice(0, 12) + '...';
     }
 
     function formatNomSortiePreview(dateStr, startStr, endStr, lieu, moyensArr) {
@@ -278,9 +288,7 @@
         cachedRecords = data.records || [];
 
         const isOrg = currentUser.statut === 'organisateur';
-        const isPart = currentUser.statut === 'participant';
 
-        // Aucune adresse e-mail affichée sur la page HTML
         const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
         document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}`;
         document.getElementById('userRole').textContent = isOrg ? 'Organisateur' : 'Participant';
@@ -288,7 +296,6 @@
           isOrg ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
 
         orgControls.style.display = isOrg ? 'block' : 'none';
-        actionColHeader.style.display = isPart ? '' : 'none';
 
         if (isOrg) {
           initOrganizerForms();
@@ -340,7 +347,6 @@
         });
       });
 
-      // Cases à cocher avec les noms des participants (sans e-mail)
       ['addParticipantsGroup', 'editParticipantsGroup'].forEach(groupId => {
         const container = document.getElementById(groupId);
         container.textContent = '';
@@ -388,46 +394,54 @@
     }
 
     function renderApp() {
-      renderTable(cachedRecords);
+      renderSortiesList(cachedRecords);
       if (currentUser?.statut === 'organisateur') {
         populateOrganizerSelects(cachedRecords);
       }
     }
 
-    function renderTable(records) {
+    function renderSortiesList(records) {
+      const isOrg = currentUser.statut === 'organisateur';
       const isPart = currentUser.statut === 'participant';
-      tableBody.textContent = '';
+      sortiesList.textContent = '';
 
       if (!records.length) {
-        const row = document.createElement('tr');
-        const cell = document.createElement('td');
-        cell.colSpan = isPart ? 6 : 5;
-        cell.textContent = 'Aucune sortie programmée.';
-        row.appendChild(cell);
-        tableBody.appendChild(row);
+        const li = document.createElement('li');
+        li.className = 'sortie-item';
+        li.textContent = 'Aucune sortie programmée.';
+        sortiesList.appendChild(li);
         return;
       }
 
       const fragment = document.createDocumentFragment();
       records.forEach(item => {
-        const row = document.createElement('tr');
+        const li = document.createElement('li');
+        li.className = 'sortie-item';
 
-        // Affiche le nom des participants (sans e-mail) pour l'organisateur, ou le compteur pour le participant
-        const inscritsTxt = currentUser.statut === 'organisateur'
-          ? (item.participantNames.length ? `${item.nbInscrits} : ${item.participantNames.join(', ')}` : '0 inscrit')
-          : `${item.nbInscrits} inscrit(s)`;
+        // Première ligne : "- " suivi de nomSortie
+        const line1 = document.createElement('div');
+        line1.className = 'sortie-line1';
+        line1.textContent = `- ${item.nomSortie}`;
+        li.appendChild(line1);
 
-        [item.nomSortie, item.lieu, item.moyensUtilises.join(' & '), item.commentaire || '—', inscritsTxt].forEach(val => {
-          const td = document.createElement('td');
-          td.textContent = val;
-          row.appendChild(td);
-        });
+        // Deuxième ligne : identique pour organisateurs et participants
+        const inscritsTxt = item.participantNames.length
+          ? item.participantNames.join(' / ')
+          : 'Aucun inscrit';
 
+        const shortComment = formatShortComment(item.commentaire);
+        const commentSuffix = shortComment ? `   - ${shortComment}` : '';
+
+        const line2 = document.createElement('div');
+        line2.className = 'sortie-line2';
+        line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
+        li.appendChild(line2);
+
+        // Bouton M'inscrire / Me désinscrire uniquement pour le statut participant
         if (isPart) {
-          const actionTd = document.createElement('td');
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = item.estInscrit ? 'btn-del' : 'btn-add';
+          btn.className = `btn-sm ${item.estInscrit ? 'btn-del' : 'btn-add'}`;
           btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
           btn.addEventListener('click', async () => {
             const data = await callApi({ action: 'toggle_inscription', id: item.id });
@@ -437,13 +451,13 @@
               ? 'Désinscription enregistrée.'
               : 'Inscription confirmée !';
           });
-          actionTd.appendChild(btn);
-          row.appendChild(actionTd);
+          li.appendChild(btn);
         }
 
-        fragment.appendChild(row);
+        fragment.appendChild(li);
       });
-      tableBody.appendChild(fragment);
+
+      sortiesList.appendChild(fragment);
     }
 
     document.querySelectorAll('.toolbar button').forEach(btn => {
