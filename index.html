@@ -77,6 +77,17 @@
     .sortie-item { padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; margin-bottom: 0.55rem; }
     .sortie-line1 { font-weight: 600; font-size: 0.86rem; color: #111827; word-break: break-word; }
     .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.82rem; color: #374151; word-break: break-word; }
+
+    .sortie-item.expandable { cursor: pointer; touch-action: manipulation; }
+    .sortie-item.expandable .sortie-line2::after {
+      content: " ▾";
+      font-size: 0.75rem;
+      color: #2563eb;
+      font-weight: 600;
+    }
+    .sortie-item.expandable.expanded .sortie-line2::after {
+      content: " ▴";
+    }
   </style>
 </head>
 <body>
@@ -494,6 +505,72 @@
         sortiesList.appendChild(li);
         return;
       }
+
+      const fragment = document.createDocumentFragment();
+      records.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'sortie-item';
+
+        const line1 = document.createElement('div');
+        line1.className = 'sortie-line1';
+        line1.textContent = `- ${item.nomSortie}`;
+        li.appendChild(line1);
+
+        const inscritsTxt = item.participantNames.length
+          ? item.participantNames.join(' / ')
+          : 'Aucun inscrit';
+
+        const fullComment = String(item.commentaire || '').trim();
+        const shortComment = formatShortComment(fullComment);
+        const isTruncated = fullComment.length > 15;
+
+        const line2 = document.createElement('div');
+        line2.className = 'sortie-line2';
+
+        let isExpanded = false;
+        const updateLine2Text = () => {
+          const displayedComment = isExpanded ? fullComment : shortComment;
+          const commentSuffix = displayedComment ? `   - ${displayedComment}` : '';
+          line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
+        };
+
+        updateLine2Text();
+        li.appendChild(line2);
+
+        // Si le commentaire dépasse 15 caractères, toucher la sortie déplie/replie le texte complet
+        if (isTruncated) {
+          li.classList.add('expandable');
+          li.addEventListener('click', (e) => {
+            // Ne pas plier/déplier si l'utilisateur appuie sur le bouton d'inscription
+            if (e.target.closest('button')) return;
+            isExpanded = !isExpanded;
+            li.classList.toggle('expanded', isExpanded);
+            updateLine2Text();
+          });
+        }
+
+        if (isPart) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn-sm ${item.estInscrit ? 'btn-del' : 'btn-add'}`;
+          btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const data = await callApi({ action: 'toggle_inscription', id: item.id });
+            cachedRecords = data.records || [];
+            renderApp();
+            statusDiv.textContent = item.estInscrit
+              ? 'Désinscription enregistrée.'
+              : 'Inscription confirmée !';
+          });
+          li.appendChild(btn);
+        }
+
+        fragment.appendChild(li);
+      });
+
+      sortiesList.appendChild(fragment);
+    }
 
       const fragment = document.createDocumentFragment();
       records.forEach(item => {
