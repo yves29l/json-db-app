@@ -9,7 +9,7 @@
     body { font-family: system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
     .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; background: #f9fafb; }
     label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.9rem; }
-    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
+    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select {
       width: 100%; padding: 0.5rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit;
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
@@ -107,8 +107,8 @@
             <label for="addComment">Commentaire (optionnel)</label>
             <input type="text" id="addComment" maxlength="500" placeholder="Précisions sur la sortie...">
 
-            <label for="addParticipants">Participants inscrits (un e-mail par ligne, optionnel)</label>
-            <textarea id="addParticipants" rows="2" placeholder="lucmail@gmail.com"></textarea>
+            <label>Participants pré-inscrits (optionnel)</label>
+            <div id="addParticipantsGroup" class="checkbox-group"></div>
 
             <button type="submit" class="btn-add" style="margin-top:1rem;">Valider et réserver les moyens</button>
           </form>
@@ -150,8 +150,8 @@
             <label for="editComment">Commentaire</label>
             <input type="text" id="editComment" maxlength="500">
 
-            <label for="editParticipants">Participants inscrits (un e-mail par ligne)</label>
-            <textarea id="editParticipants" rows="3"></textarea>
+            <label>Participants inscrits</label>
+            <div id="editParticipantsGroup" class="checkbox-group"></div>
 
             <button type="submit" class="btn-edit" style="margin-top:1rem;">Enregistrer les modifications</button>
           </form>
@@ -180,7 +180,7 @@
           <th>Lieu</th>
           <th>Moyens</th>
           <th>Commentaire</th>
-          <th>Inscrits</th>
+          <th>Participants</th>
           <th id="actionColHeader" style="display:none;">Action</th>
         </tr>
       </thead>
@@ -206,6 +206,7 @@
     let sessionCreds = null;
     let currentUser = null;
     let availableMoyens = [];
+    let availableParticipants = [];
     let cachedRecords = [];
 
     function toIsoWithOffset(dateStr, timeStr) {
@@ -223,10 +224,6 @@
         date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
         time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
       };
-    }
-
-    function parseEmails(rawText) {
-      return [...new Set(rawText.split(/[\n,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
     }
 
     function formatNomSortiePreview(dateStr, startStr, endStr, lieu, moyensArr) {
@@ -277,19 +274,19 @@
         const data = await callApi({ action: 'list' });
         currentUser = data.user;
         availableMoyens = data.moyens || [];
+        availableParticipants = data.availableParticipants || [];
         cachedRecords = data.records || [];
 
         const isOrg = currentUser.statut === 'organisateur';
         const isPart = currentUser.statut === 'participant';
 
+        // Aucune adresse e-mail affichée sur la page HTML
         const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
-        const emailTxt = currentUser.email ? ` (${currentUser.email})` : '';
-        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}${emailTxt}`;
+        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}`;
         document.getElementById('userRole').textContent = isOrg ? 'Organisateur' : 'Participant';
         document.getElementById('userLieuxInfo').textContent =
           isOrg ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
 
-        // Outils d'organisation réservés aux organisateurs ; colonne Action réservée aux participants
         orgControls.style.display = isOrg ? 'block' : 'none';
         actionColHeader.style.display = isPart ? '' : 'none';
 
@@ -343,13 +340,33 @@
         });
       });
 
+      // Cases à cocher avec les noms des participants (sans e-mail)
+      ['addParticipantsGroup', 'editParticipantsGroup'].forEach(groupId => {
+        const container = document.getElementById(groupId);
+        container.textContent = '';
+        if (!availableParticipants.length) {
+          container.textContent = 'Aucun profil participant enregistré.';
+          return;
+        }
+        availableParticipants.forEach(p => {
+          const lbl = document.createElement('label');
+          lbl.className = 'checkbox-item';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = p.identifiant;
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(p.label));
+          container.appendChild(lbl);
+        });
+      });
+
       ['addDate', 'addStart', 'addEnd', 'addLieu', 'editDate', 'editStart', 'editEnd', 'editLieu'].forEach(id => {
         document.getElementById(id).addEventListener('input', updatePreviews);
       });
       updatePreviews();
     }
 
-    function getCheckedMoyens(groupId) {
+    function getCheckedValues(groupId) {
       return Array.from(document.querySelectorAll(`#${groupId} input:checked`)).map(cb => cb.value);
     }
 
@@ -359,14 +376,14 @@
         document.getElementById('addStart').value,
         document.getElementById('addEnd').value,
         document.getElementById('addLieu').value,
-        getCheckedMoyens('addMoyensGroup')
+        getCheckedValues('addMoyensGroup')
       );
       document.getElementById('editPreview').textContent = formatNomSortiePreview(
         document.getElementById('editDate').value,
         document.getElementById('editStart').value,
         document.getElementById('editEnd').value,
         document.getElementById('editLieu').value,
-        getCheckedMoyens('editMoyensGroup')
+        getCheckedValues('editMoyensGroup')
       );
     }
 
@@ -394,8 +411,10 @@
       const fragment = document.createDocumentFragment();
       records.forEach(item => {
         const row = document.createElement('tr');
+
+        // Affiche le nom des participants (sans e-mail) pour l'organisateur, ou le compteur pour le participant
         const inscritsTxt = currentUser.statut === 'organisateur'
-          ? (item.participants.length ? `${item.nbInscrits} : ${item.participants.join(', ')}` : '0 inscrit')
+          ? (item.participantNames.length ? `${item.nbInscrits} : ${item.participantNames.join(', ')}` : '0 inscrit')
           : `${item.nbInscrits} inscrit(s)`;
 
         [item.nomSortie, item.lieu, item.moyensUtilises.join(' & '), item.commentaire || '—', inscritsTxt].forEach(val => {
@@ -404,7 +423,6 @@
           row.appendChild(td);
         });
 
-        // Colonne Action + bouton M'inscrire / Me désinscrire affichés UNIQUEMENT pour les participants
         if (isPart) {
           const actionTd = document.createElement('td');
           const btn = document.createElement('button');
@@ -416,8 +434,8 @@
             cachedRecords = data.records || [];
             renderApp();
             statusDiv.textContent = item.estInscrit
-              ? 'Désinscription enregistrée et agenda mis à jour.'
-              : 'Inscription confirmée ! Une invitation a été envoyée sur votre agenda.';
+              ? 'Désinscription enregistrée.'
+              : 'Inscription confirmée !';
           });
           actionTd.appendChild(btn);
           row.appendChild(actionTd);
@@ -474,10 +492,12 @@
       document.getElementById('editEnd').value = endParts.time;
       document.getElementById('editLieu').value = selected.lieu;
       document.getElementById('editComment').value = selected.commentaire || '';
-      document.getElementById('editParticipants').value = (selected.participants || []).join('\n');
 
       document.querySelectorAll('#editMoyensGroup input').forEach(cb => {
         cb.checked = selected.moyensUtilises.includes(cb.value);
+      });
+      document.querySelectorAll('#editParticipantsGroup input').forEach(cb => {
+        cb.checked = (selected.participantIds || []).includes(cb.value);
       });
 
       updatePreviews();
@@ -489,7 +509,7 @@
       const dateStr = document.getElementById('addDate').value;
       const startStr = document.getElementById('addStart').value;
       const endStr = document.getElementById('addEnd').value;
-      const moyens = getCheckedMoyens('addMoyensGroup');
+      const moyens = getCheckedValues('addMoyensGroup');
 
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
@@ -507,7 +527,7 @@
         lieu: document.getElementById('addLieu').value,
         moyensUtilises: moyens,
         commentaire: document.getElementById('addComment').value.trim(),
-        participants: parseEmails(document.getElementById('addParticipants').value)
+        participantIds: getCheckedValues('addParticipantsGroup')
       });
 
       cachedRecords = data.records || [];
@@ -515,7 +535,7 @@
       e.target.reset();
       updatePreviews();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie créée et invitations envoyées (calendrier principal, moyens et organisateurs du lieu).';
+      statusDiv.textContent = 'Sortie créée et invitations envoyées.';
     });
 
     editForm.addEventListener('submit', async (e) => {
@@ -523,7 +543,7 @@
       const dateStr = document.getElementById('editDate').value;
       const startStr = document.getElementById('editStart').value;
       const endStr = document.getElementById('editEnd').value;
-      const moyens = getCheckedMoyens('editMoyensGroup');
+      const moyens = getCheckedValues('editMoyensGroup');
 
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
@@ -542,7 +562,7 @@
         lieu: document.getElementById('editLieu').value,
         moyensUtilises: moyens,
         commentaire: document.getElementById('editComment').value.trim(),
-        participants: parseEmails(document.getElementById('editParticipants').value)
+        participantIds: getCheckedValues('editParticipantsGroup')
       });
 
       cachedRecords = data.records || [];
@@ -555,7 +575,7 @@
       e.preventDefault();
       const targetId = deleteSelect.value;
       if (!targetId) return;
-      if (!confirm('Supprimer définitivement cette sortie et annuler toutes les invitations ?')) return;
+      if (!confirm('Supprimer définitivement cette sortie et annuler les invitations ?')) return;
 
       const data = await callApi({ action: 'delete', id: targetId });
       cachedRecords = data.records || [];
