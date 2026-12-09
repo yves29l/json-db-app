@@ -56,6 +56,7 @@
 
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.86rem; }
     .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; touch-action: manipulation; }
+    .info-box { margin-top: 0.4rem; padding: 0.5rem 0.65rem; background: #ffffff; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.84rem; color: #374151; }
     .preview-box { margin-top: 0.75rem; padding: 0.55rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.8rem; word-break: break-word; }
     .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
     button { padding: 0.5rem 0.85rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; touch-action: manipulation; }
@@ -77,6 +78,12 @@
     .sortie-item { padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; margin-bottom: 0.55rem; }
     .sortie-line1 { font-weight: 600; font-size: 0.86rem; color: #111827; word-break: break-word; }
     .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.82rem; color: #374151; word-break: break-word; }
+
+    /* Couleur bleue pour les sorties rattachées aux lieux de l'organisateur connecté */
+    .sortie-item.org-lieu .sortie-line1,
+    .sortie-item.org-lieu .sortie-line2 {
+      color: #1d4ed8;
+    }
 
     .sortie-item.expandable { cursor: pointer; touch-action: manipulation; }
     .sortie-item.expandable .sortie-line2::after {
@@ -131,7 +138,7 @@
           <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer</button>
         </div>
 
-        <!-- Menu Ajouter -->
+        <!-- Menu Ajouter (sans case à cocher de participants) -->
         <div id="panelAdd" class="panel">
           <strong>Nouvelle sortie</strong>
           <form id="addForm">
@@ -162,14 +169,11 @@
             <label for="addComment">Commentaire (optionnel)</label>
             <input type="text" id="addComment" maxlength="500" placeholder="Précisions sur la sortie...">
 
-            <label>Participants pré-inscrits (optionnel)</label>
-            <div id="addParticipantsGroup" class="checkbox-group"></div>
-
             <button type="submit" class="btn-add" style="margin-top:1rem;">Valider et réserver les moyens</button>
           </form>
         </div>
 
-        <!-- Menu Modifier -->
+        <!-- Menu Modifier (liste en lecture seule des participants déjà inscrits) -->
         <div id="panelEdit" class="panel">
           <strong>Modifier une de vos sorties</strong>
           <label>Choisir la sortie à modifier</label>
@@ -205,20 +209,26 @@
             <label for="editComment">Commentaire</label>
             <input type="text" id="editComment" maxlength="500">
 
-            <label>Participants inscrits</label>
-            <div id="editParticipantsGroup" class="checkbox-group"></div>
+            <label>Participants déjà inscrits</label>
+            <div id="editParticipantsDisplay" class="info-box">Aucun inscrit</div>
 
             <button type="submit" class="btn-edit" style="margin-top:1rem;">Enregistrer les modifications</button>
           </form>
         </div>
 
-        <!-- Menu Supprimer -->
+        <!-- Menu Supprimer (liste des participants déjà inscrits au-dessus du bouton de confirmation) -->
         <div id="panelDelete" class="panel">
           <strong>Supprimer une de vos sorties</strong>
           <form id="deleteForm">
             <label>Choisir la sortie à supprimer</label>
             <input type="hidden" id="deleteSelect">
             <div id="deleteSelectPicker" class="custom-select"></div>
+
+            <div id="deleteParticipantsBox" style="display:none;">
+              <label>Participants déjà inscrits</label>
+              <div id="deleteParticipantsDisplay" class="info-box"></div>
+            </div>
+
             <button type="submit" class="btn-del" style="margin-top:1rem;">Confirmer la suppression</button>
           </form>
         </div>
@@ -245,8 +255,8 @@
     let sessionCreds = null;
     let currentUser = null;
     let availableMoyens = [];
-    let availableParticipants = [];
     let cachedRecords = [];
+    let currentEditParticipantIds = [];
 
     // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
     function renderCustomSelect({ containerId, hiddenInputId, options, placeholder, selectedValue, onChange }) {
@@ -292,7 +302,6 @@
       container.appendChild(menu);
     }
 
-    // Fermer les menus ouverts quand on touche n'importe où sur l'écran (iOS & Android)
     document.addEventListener('click', () => {
       document.querySelectorAll('.custom-select-menu.open').forEach(m => m.classList.remove('open'));
     });
@@ -319,6 +328,10 @@
       if (!clean) return '';
       if (clean.length <= 15) return clean;
       return clean.slice(0, 12) + '...';
+    }
+
+    function formatParticipantsList(names) {
+      return (names && names.length) ? names.join(' / ') : 'Aucun inscrit';
     }
 
     function formatNomSortiePreview(dateStr, startStr, endStr, lieu, moyensArr) {
@@ -369,7 +382,6 @@
         const data = await callApi({ action: 'list' });
         currentUser = data.user;
         availableMoyens = data.moyens || [];
-        availableParticipants = data.availableParticipants || [];
         cachedRecords = data.records || [];
 
         const isOrg = currentUser.statut === 'organisateur';
@@ -397,6 +409,7 @@
       sessionCreds = null;
       currentUser = null;
       cachedRecords = [];
+      currentEditParticipantIds = [];
       document.getElementById('loginForm').reset();
       appArea.style.display = 'none';
       loginCard.style.display = 'block';
@@ -441,25 +454,6 @@
         });
       });
 
-      ['addParticipantsGroup', 'editParticipantsGroup'].forEach(groupId => {
-        const container = document.getElementById(groupId);
-        container.textContent = '';
-        if (!availableParticipants.length) {
-          container.textContent = 'Aucun profil participant enregistré.';
-          return;
-        }
-        availableParticipants.forEach(p => {
-          const lbl = document.createElement('label');
-          lbl.className = 'checkbox-item';
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.value = p.identifiant;
-          lbl.appendChild(cb);
-          lbl.appendChild(document.createTextNode(p.label));
-          container.appendChild(lbl);
-        });
-      });
-
       ['addDate', 'addStart', 'addEnd', 'editDate', 'editStart', 'editEnd'].forEach(id => {
         document.getElementById(id).addEventListener('input', updatePreviews);
       });
@@ -494,7 +488,7 @@
       }
     }
 
-function renderSortiesList(records) {
+    function renderSortiesList(records) {
       const isPart = currentUser.statut === 'participant';
       sortiesList.textContent = '';
 
@@ -511,15 +505,17 @@ function renderSortiesList(records) {
         const li = document.createElement('li');
         li.className = 'sortie-item';
 
+        // Mise en évidence en bleu si la sortie appartient aux lieux de l'organisateur connecté
+        if (item.canEdit) {
+          li.classList.add('org-lieu');
+        }
+
         const line1 = document.createElement('div');
         line1.className = 'sortie-line1';
         line1.textContent = `- ${item.nomSortie}`;
         li.appendChild(line1);
 
-        const inscritsTxt = item.participantNames.length
-          ? item.participantNames.join(' / ')
-          : 'Aucun inscrit';
-
+        const inscritsTxt = formatParticipantsList(item.participantNames);
         const fullComment = String(item.commentaire || '').trim();
         const shortComment = formatShortComment(fullComment);
         const isTruncated = fullComment.length > 15;
@@ -537,11 +533,9 @@ function renderSortiesList(records) {
         updateLine2Text();
         li.appendChild(line2);
 
-        // Si le commentaire dépasse 15 caractères, toucher la sortie déplie/replie le texte complet
         if (isTruncated) {
           li.classList.add('expandable');
           li.addEventListener('click', (e) => {
-            // Ne pas plier/déplier si l'utilisateur appuie sur le bouton d'inscription
             if (e.target.closest('button')) return;
             isExpanded = !isExpanded;
             li.classList.toggle('expanded', isExpanded);
@@ -602,16 +596,19 @@ function renderSortiesList(records) {
         hiddenInputId: 'deleteSelect',
         options: editableOptions,
         placeholder: editableOptions.length ? '-- Sélectionnez une sortie --' : '-- Aucune sortie supprimable --',
-        selectedValue: ''
+        selectedValue: '',
+        onChange: handleDeleteSelection
       });
 
       editForm.style.display = 'none';
+      document.getElementById('deleteParticipantsBox').style.display = 'none';
     }
 
     function handleEditSelection(selectedId) {
       const selected = cachedRecords.find(r => r.id === selectedId);
       if (!selected) {
         editForm.style.display = 'none';
+        currentEditParticipantIds = [];
         return;
       }
       const startParts = splitIsoToLocal(selected.debut);
@@ -622,6 +619,10 @@ function renderSortiesList(records) {
       document.getElementById('editStart').value = startParts.time;
       document.getElementById('editEnd').value = endParts.time;
       document.getElementById('editComment').value = selected.commentaire || '';
+
+      // Conserver les IDs existants et afficher la liste lisible des participants inscrits
+      currentEditParticipantIds = selected.participantIds || [];
+      document.getElementById('editParticipantsDisplay').textContent = formatParticipantsList(selected.participantNames);
 
       const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
       renderCustomSelect({
@@ -636,12 +637,24 @@ function renderSortiesList(records) {
       document.querySelectorAll('#editMoyensGroup input').forEach(cb => {
         cb.checked = selected.moyensUtilises.includes(cb.value);
       });
-      document.querySelectorAll('#editParticipantsGroup input').forEach(cb => {
-        cb.checked = (selected.participantIds || []).includes(cb.value);
-      });
 
       updatePreviews();
       editForm.style.display = 'block';
+    }
+
+    function handleDeleteSelection(selectedId) {
+      const box = document.getElementById('deleteParticipantsBox');
+      const display = document.getElementById('deleteParticipantsDisplay');
+      const selected = cachedRecords.find(r => r.id === selectedId);
+
+      if (!selected) {
+        box.style.display = 'none';
+        display.textContent = '';
+        return;
+      }
+
+      display.textContent = formatParticipantsList(selected.participantNames);
+      box.style.display = 'block';
     }
 
     document.getElementById('addForm').addEventListener('submit', async (e) => {
@@ -672,7 +685,7 @@ function renderSortiesList(records) {
         lieu: lieuVal,
         moyensUtilises: moyens,
         commentaire: document.getElementById('addComment').value.trim(),
-        participantIds: getCheckedValues('addParticipantsGroup')
+        participantIds: []
       });
 
       cachedRecords = data.records || [];
@@ -712,7 +725,7 @@ function renderSortiesList(records) {
         lieu: lieuVal,
         moyensUtilises: moyens,
         commentaire: document.getElementById('editComment').value.trim(),
-        participantIds: getCheckedValues('editParticipantsGroup')
+        participantIds: currentEditParticipantIds
       });
 
       cachedRecords = data.records || [];
