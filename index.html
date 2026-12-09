@@ -6,16 +6,15 @@
   <title>Gestion des Sorties &amp; Moyens Communs</title>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 1.25rem auto; padding: 0 0.75rem; line-height: 1.45; color: #1f2937; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 1.25rem auto; padding: 0 0.75rem; line-height: 1.45; color: #1f2937; }
     h1 { font-size: 1.45rem; margin-bottom: 1rem; }
     h2 { font-size: 1.2rem; margin: 1.25rem 0 0.6rem; }
     .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; background: #f9fafb; }
     label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.88rem; }
     input[type="text"], input[type="password"], input[type="date"], input[type="time"], select {
-      width: 100%; padding: 0.45rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; font-size: 0.9rem;
+      width: 100%; padding: 0.45rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; font-size: 0.88rem;
+      -webkit-appearance: none; appearance: none;
     }
-    /* Réduction de la taille des caractères dans les menus déroulants (mobile & desktop) */
-    select, select option { font-size: 0.82rem; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .row-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0.75rem; }
     @media (max-width: 650px) {
@@ -24,13 +23,42 @@
       h2 { font-size: 1.08rem; }
       .card { padding: 0.85rem; }
       .row-2, .row-3 { grid-template-columns: 1fr; gap: 0.4rem; }
-      select, select option { font-size: 0.74rem; }
     }
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.88rem; }
-    .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; }
-    .preview-box { margin-top: 0.75rem; padding: 0.55rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.82rem; word-break: break-word; }
+
+    /* Sélecteur déroulant personnalisé universel (iOS Safari, Android Chrome, Desktop) */
+    .custom-select { position: relative; margin-top: 0.25rem; width: 100%; }
+    .custom-select-btn {
+      width: 100%; text-align: left; padding: 0.5rem 2rem 0.5rem 0.55rem;
+      background: #ffffff; color: #1f2937; border: 1px solid #9ca3af; border-radius: 4px;
+      font-size: 0.78rem; font-weight: 500; line-height: 1.35; cursor: pointer;
+      position: relative; white-space: normal; word-break: break-word;
+      touch-action: manipulation;
+    }
+    .custom-select-btn::after {
+      content: "▾"; position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%);
+      font-size: 0.85rem; color: #4b5563;
+    }
+    .custom-select-menu {
+      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 50;
+      background: #ffffff; border: 1px solid #9ca3af; border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); max-height: 220px; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .custom-select-menu.open { display: block; }
+    .custom-select-option {
+      padding: 0.5rem 0.6rem; font-size: 0.78rem; line-height: 1.35; color: #111827;
+      border-bottom: 1px solid #f3f4f6; cursor: pointer; word-break: break-word;
+      touch-action: manipulation;
+    }
+    .custom-select-option:last-child { border-bottom: none; }
+    .custom-select-option:hover, .custom-select-option:active { background: #eff6ff; color: #1d4ed8; }
+    .custom-select-option.selected { background: #dbeafe; font-weight: 600; }
+
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.86rem; }
+    .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; touch-action: manipulation; }
+    .preview-box { margin-top: 0.75rem; padding: 0.55rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.8rem; word-break: break-word; }
     .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
-    button { padding: 0.5rem 0.85rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; }
+    button { padding: 0.5rem 0.85rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; touch-action: manipulation; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: #2563eb; }
     .btn-add { background: #16a34a; }
@@ -44,11 +72,11 @@
     .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #dbeafe; color: #1e40af; }
     #status { margin-top: 0.75rem; font-size: 0.88rem; font-weight: 600; }
 
-    /* Liste compacte des sorties programmées (compatible mobile) */
+    /* Liste compacte des sorties programmées */
     .sorties-list { list-style: none; padding: 0; margin: 0.75rem 0 0; }
     .sortie-item { padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; margin-bottom: 0.55rem; }
-    .sortie-line1 { font-weight: 600; font-size: 0.88rem; color: #111827; word-break: break-word; }
-    .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.84rem; color: #374151; word-break: break-word; }
+    .sortie-line1 { font-weight: 600; font-size: 0.86rem; color: #111827; word-break: break-word; }
+    .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.82rem; color: #374151; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -111,8 +139,9 @@
               </div>
             </div>
 
-            <label for="addLieu">Lieu de la sortie (vos lieux autorisés)</label>
-            <select id="addLieu" required></select>
+            <label>Lieu de la sortie (vos lieux autorisés)</label>
+            <input type="hidden" id="addLieu">
+            <div id="addLieuPicker" class="custom-select"></div>
 
             <label>Moyens communs utilisés</label>
             <div id="addMoyensGroup" class="checkbox-group"></div>
@@ -132,10 +161,9 @@
         <!-- Menu Modifier -->
         <div id="panelEdit" class="panel">
           <strong>Modifier une de vos sorties</strong>
-          <label for="editSelect">Choisir la sortie à modifier</label>
-          <select id="editSelect">
-            <option value="">-- Sélectionnez une sortie --</option>
-          </select>
+          <label>Choisir la sortie à modifier</label>
+          <input type="hidden" id="editSelect">
+          <div id="editSelectPicker" class="custom-select"></div>
 
           <form id="editForm" style="display:none;">
             <input type="hidden" id="editId">
@@ -154,8 +182,9 @@
               </div>
             </div>
 
-            <label for="editLieu">Lieu de la sortie</label>
-            <select id="editLieu" required></select>
+            <label>Lieu de la sortie</label>
+            <input type="hidden" id="editLieu">
+            <div id="editLieuPicker" class="custom-select"></div>
 
             <label>Moyens communs utilisés</label>
             <div id="editMoyensGroup" class="checkbox-group"></div>
@@ -176,10 +205,9 @@
         <div id="panelDelete" class="panel">
           <strong>Supprimer une de vos sorties</strong>
           <form id="deleteForm">
-            <label for="deleteSelect">Choisir la sortie à supprimer</label>
-            <select id="deleteSelect" required>
-              <option value="">-- Sélectionnez une sortie --</option>
-            </select>
+            <label>Choisir la sortie à supprimer</label>
+            <input type="hidden" id="deleteSelect">
+            <div id="deleteSelectPicker" class="custom-select"></div>
             <button type="submit" class="btn-del" style="margin-top:1rem;">Confirmer la suppression</button>
           </form>
         </div>
@@ -201,8 +229,6 @@
     const orgControls = document.getElementById('orgControls');
     const statusDiv = document.getElementById('status');
     const sortiesList = document.getElementById('sortiesList');
-    const editSelect = document.getElementById('editSelect');
-    const deleteSelect = document.getElementById('deleteSelect');
     const editForm = document.getElementById('editForm');
 
     let sessionCreds = null;
@@ -210,6 +236,55 @@
     let availableMoyens = [];
     let availableParticipants = [];
     let cachedRecords = [];
+
+    // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
+    function renderCustomSelect({ containerId, hiddenInputId, options, placeholder, selectedValue, onChange }) {
+      const container = document.getElementById(containerId);
+      const hiddenInput = document.getElementById(hiddenInputId);
+      container.textContent = '';
+
+      const currentOpt = options.find(o => o.value === selectedValue);
+      hiddenInput.value = currentOpt ? currentOpt.value : '';
+
+      const triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'custom-select-btn';
+      triggerBtn.textContent = currentOpt ? currentOpt.label : placeholder;
+
+      const menu = document.createElement('div');
+      menu.className = 'custom-select-menu';
+
+      options.forEach(opt => {
+        const item = document.createElement('div');
+        item.className = 'custom-select-option' + (opt.value === hiddenInput.value ? ' selected' : '');
+        item.textContent = opt.label;
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          hiddenInput.value = opt.value;
+          triggerBtn.textContent = opt.label;
+          menu.querySelectorAll('.custom-select-option').forEach(el => el.classList.remove('selected'));
+          item.classList.add('selected');
+          menu.classList.remove('open');
+          if (onChange) onChange(opt.value);
+        });
+        menu.appendChild(item);
+      });
+
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = menu.classList.contains('open');
+        document.querySelectorAll('.custom-select-menu.open').forEach(m => m.classList.remove('open'));
+        if (!isOpen) menu.classList.add('open');
+      });
+
+      container.appendChild(triggerBtn);
+      container.appendChild(menu);
+    }
+
+    // Fermer les menus ouverts quand on touche n'importe où sur l'écran (iOS & Android)
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.custom-select-menu.open').forEach(m => m.classList.remove('open'));
+    });
 
     function toIsoWithOffset(dateStr, timeStr) {
       const localDate = new Date(`${dateStr}T${timeStr}:00`);
@@ -228,7 +303,6 @@
       };
     }
 
-    // Tronque le commentaire à 15 caractères max en remplaçant les 3 derniers par "..."
     function formatShortComment(comment) {
       const clean = String(comment || '').trim();
       if (!clean) return '';
@@ -288,7 +362,6 @@
         cachedRecords = data.records || [];
 
         const isOrg = currentUser.statut === 'organisateur';
-
         const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
         document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}`;
         document.getElementById('userRole').textContent = isOrg ? 'Organisateur' : 'Participant';
@@ -320,15 +393,25 @@
     });
 
     function initOrganizerForms() {
-      ['addLieu', 'editLieu'].forEach(selId => {
-        const sel = document.getElementById(selId);
-        sel.textContent = '';
-        currentUser.lieux.forEach(lieu => {
-          const opt = document.createElement('option');
-          opt.value = lieu;
-          opt.textContent = lieu;
-          sel.appendChild(opt);
-        });
+      const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
+      const defaultLieu = lieuxOptions.length ? lieuxOptions[0].value : '';
+
+      renderCustomSelect({
+        containerId: 'addLieuPicker',
+        hiddenInputId: 'addLieu',
+        options: lieuxOptions,
+        placeholder: '-- Sélectionnez un lieu --',
+        selectedValue: defaultLieu,
+        onChange: updatePreviews
+      });
+
+      renderCustomSelect({
+        containerId: 'editLieuPicker',
+        hiddenInputId: 'editLieu',
+        options: lieuxOptions,
+        placeholder: '-- Sélectionnez un lieu --',
+        selectedValue: defaultLieu,
+        onChange: updatePreviews
       });
 
       ['addMoyensGroup', 'editMoyensGroup'].forEach(groupId => {
@@ -366,7 +449,7 @@
         });
       });
 
-      ['addDate', 'addStart', 'addEnd', 'addLieu', 'editDate', 'editStart', 'editEnd', 'editLieu'].forEach(id => {
+      ['addDate', 'addStart', 'addEnd', 'editDate', 'editStart', 'editEnd'].forEach(id => {
         document.getElementById(id).addEventListener('input', updatePreviews);
       });
       updatePreviews();
@@ -396,12 +479,11 @@
     function renderApp() {
       renderSortiesList(cachedRecords);
       if (currentUser?.statut === 'organisateur') {
-        populateOrganizerSelects(cachedRecords);
+        populateOrganizerPickers(cachedRecords);
       }
     }
 
     function renderSortiesList(records) {
-      const isOrg = currentUser.statut === 'organisateur';
       const isPart = currentUser.statut === 'participant';
       sortiesList.textContent = '';
 
@@ -418,17 +500,15 @@
         const li = document.createElement('li');
         li.className = 'sortie-item';
 
-        // Première ligne : "- " suivi de nomSortie
         const line1 = document.createElement('div');
         line1.className = 'sortie-line1';
         line1.textContent = `- ${item.nomSortie}`;
         li.appendChild(line1);
 
-        // Deuxième ligne : identique pour organisateurs et participants
+        // Ligne 2 identique pour organisateurs et participants (noms complets des inscrits + commentaire tronqué)
         const inscritsTxt = item.participantNames.length
           ? item.participantNames.join(' / ')
           : 'Aucun inscrit';
-
         const shortComment = formatShortComment(item.commentaire);
         const commentSuffix = shortComment ? `   - ${shortComment}` : '';
 
@@ -437,7 +517,6 @@
         line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
         li.appendChild(line2);
 
-        // Bouton M'inscrire / Me désinscrire uniquement pour le statut participant
         if (isPart) {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -471,28 +550,33 @@
       });
     });
 
-    function populateOrganizerSelects(records) {
-      const editableRecords = records.filter(r => r.canEdit);
+    function populateOrganizerPickers(records) {
+      const editableOptions = records
+        .filter(r => r.canEdit)
+        .map(r => ({ value: r.id, label: r.nomSortie }));
 
-      [editSelect, deleteSelect].forEach(sel => {
-        sel.textContent = '';
-        const def = document.createElement('option');
-        def.value = '';
-        def.textContent = '-- Sélectionnez une sortie --';
-        sel.appendChild(def);
-
-        editableRecords.forEach(r => {
-          const opt = document.createElement('option');
-          opt.value = r.id;
-          opt.textContent = r.nomSortie;
-          sel.appendChild(opt);
-        });
+      renderCustomSelect({
+        containerId: 'editSelectPicker',
+        hiddenInputId: 'editSelect',
+        options: editableOptions,
+        placeholder: editableOptions.length ? '-- Sélectionnez une sortie --' : '-- Aucune sortie modifiable --',
+        selectedValue: '',
+        onChange: handleEditSelection
       });
+
+      renderCustomSelect({
+        containerId: 'deleteSelectPicker',
+        hiddenInputId: 'deleteSelect',
+        options: editableOptions,
+        placeholder: editableOptions.length ? '-- Sélectionnez une sortie --' : '-- Aucune sortie supprimable --',
+        selectedValue: ''
+      });
+
       editForm.style.display = 'none';
     }
 
-    editSelect.addEventListener('change', () => {
-      const selected = cachedRecords.find(r => r.id === editSelect.value);
+    function handleEditSelection(selectedId) {
+      const selected = cachedRecords.find(r => r.id === selectedId);
       if (!selected) {
         editForm.style.display = 'none';
         return;
@@ -504,8 +588,17 @@
       document.getElementById('editDate').value = startParts.date;
       document.getElementById('editStart').value = startParts.time;
       document.getElementById('editEnd').value = endParts.time;
-      document.getElementById('editLieu').value = selected.lieu;
       document.getElementById('editComment').value = selected.commentaire || '';
+
+      const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
+      renderCustomSelect({
+        containerId: 'editLieuPicker',
+        hiddenInputId: 'editLieu',
+        options: lieuxOptions,
+        placeholder: '-- Sélectionnez un lieu --',
+        selectedValue: selected.lieu,
+        onChange: updatePreviews
+      });
 
       document.querySelectorAll('#editMoyensGroup input').forEach(cb => {
         cb.checked = selected.moyensUtilises.includes(cb.value);
@@ -516,15 +609,20 @@
 
       updatePreviews();
       editForm.style.display = 'block';
-    });
+    }
 
     document.getElementById('addForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const dateStr = document.getElementById('addDate').value;
       const startStr = document.getElementById('addStart').value;
       const endStr = document.getElementById('addEnd').value;
+      const lieuVal = document.getElementById('addLieu').value;
       const moyens = getCheckedValues('addMoyensGroup');
 
+      if (!lieuVal) {
+        statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
+        return;
+      }
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
         return;
@@ -538,7 +636,7 @@
         action: 'create',
         debut: toIsoWithOffset(dateStr, startStr),
         fin: toIsoWithOffset(dateStr, endStr),
-        lieu: document.getElementById('addLieu').value,
+        lieu: lieuVal,
         moyensUtilises: moyens,
         commentaire: document.getElementById('addComment').value.trim(),
         participantIds: getCheckedValues('addParticipantsGroup')
@@ -547,7 +645,7 @@
       cachedRecords = data.records || [];
       renderApp();
       e.target.reset();
-      updatePreviews();
+      initOrganizerForms();
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       statusDiv.textContent = 'Sortie créée et invitations envoyées.';
     });
@@ -557,8 +655,13 @@
       const dateStr = document.getElementById('editDate').value;
       const startStr = document.getElementById('editStart').value;
       const endStr = document.getElementById('editEnd').value;
+      const lieuVal = document.getElementById('editLieu').value;
       const moyens = getCheckedValues('editMoyensGroup');
 
+      if (!lieuVal) {
+        statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
+        return;
+      }
       if (endStr <= startStr) {
         statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
         return;
@@ -573,7 +676,7 @@
         id: document.getElementById('editId').value,
         debut: toIsoWithOffset(dateStr, startStr),
         fin: toIsoWithOffset(dateStr, endStr),
-        lieu: document.getElementById('editLieu').value,
+        lieu: lieuVal,
         moyensUtilises: moyens,
         commentaire: document.getElementById('editComment').value.trim(),
         participantIds: getCheckedValues('editParticipantsGroup')
@@ -587,8 +690,11 @@
 
     document.getElementById('deleteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const targetId = deleteSelect.value;
-      if (!targetId) return;
+      const targetId = document.getElementById('deleteSelect').value;
+      if (!targetId) {
+        statusDiv.textContent = 'Erreur : Sélectionnez une sortie à supprimer.';
+        return;
+      }
       if (!confirm('Supprimer définitivement cette sortie et annuler les invitations ?')) return;
 
       const data = await callApi({ action: 'delete', id: targetId });
