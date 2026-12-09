@@ -494,7 +494,7 @@
       }
     }
 
-    function renderSortiesList(records) {
+function renderSortiesList(records) {
       const isPart = currentUser.statut === 'participant';
       sortiesList.textContent = '';
 
@@ -556,50 +556,6 @@
           btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
           btn.addEventListener('click', async (e) => {
             e.stopPropagation();
-            const data = await callApi({ action: 'toggle_inscription', id: item.id });
-            cachedRecords = data.records || [];
-            renderApp();
-            statusDiv.textContent = item.estInscrit
-              ? 'Désinscription enregistrée.'
-              : 'Inscription confirmée !';
-          });
-          li.appendChild(btn);
-        }
-
-        fragment.appendChild(li);
-      });
-
-      sortiesList.appendChild(fragment);
-    }
-
-      const fragment = document.createDocumentFragment();
-      records.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'sortie-item';
-
-        const line1 = document.createElement('div');
-        line1.className = 'sortie-line1';
-        line1.textContent = `- ${item.nomSortie}`;
-        li.appendChild(line1);
-
-        // Ligne 2 identique pour organisateurs et participants (noms complets des inscrits + commentaire tronqué)
-        const inscritsTxt = item.participantNames.length
-          ? item.participantNames.join(' / ')
-          : 'Aucun inscrit';
-        const shortComment = formatShortComment(item.commentaire);
-        const commentSuffix = shortComment ? `   - ${shortComment}` : '';
-
-        const line2 = document.createElement('div');
-        line2.className = 'sortie-line2';
-        line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
-        li.appendChild(line2);
-
-        if (isPart) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `btn-sm ${item.estInscrit ? 'btn-del' : 'btn-add'}`;
-          btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
-          btn.addEventListener('click', async () => {
             const data = await callApi({ action: 'toggle_inscription', id: item.id });
             cachedRecords = data.records || [];
             renderApp();
