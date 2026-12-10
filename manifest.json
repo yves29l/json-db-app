@@ -1,0 +1,19 @@
+{
+  "name": "Planification des Sorties",
+  "short_name": "Sorties",
+  "description": "Gestion des sorties et des moyens communs",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
