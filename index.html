@@ -21,6 +21,7 @@
       width: 100%; padding: 0.45rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; font-size: 0.88rem;
       -webkit-appearance: none; appearance: none;
     }
+    input[readonly] { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .row-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0.75rem; }
     @media (max-width: 650px) {
@@ -144,7 +145,7 @@
           <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer</button>
         </div>
 
-        <!-- Menu Ajouter (sans case à cocher de participants) -->
+        <!-- Menu Ajouter (date antérieure à aujourd'hui bloquée) -->
         <div id="panelAdd" class="panel">
           <strong>Nouvelle sortie</strong>
           <form id="addForm">
@@ -179,7 +180,7 @@
           </form>
         </div>
 
-        <!-- Menu Modifier (liste en lecture seule des participants déjà inscrits) -->
+        <!-- Menu Modifier (date du jour verrouillée en lecture seule) -->
         <div id="panelEdit" class="panel">
           <strong>Modifier une de vos sorties</strong>
           <label>Choisir la sortie à modifier</label>
@@ -190,8 +191,8 @@
             <input type="hidden" id="editId">
             <div class="row-3">
               <div>
-                <label for="editDate">Date du jour</label>
-                <input type="date" id="editDate" required>
+                <label for="editDate">Date du jour (non modifiable)</label>
+                <input type="date" id="editDate" required readonly>
               </div>
               <div>
                 <label for="editStart">Heure de début</label>
@@ -329,6 +330,12 @@
       };
     }
 
+    function getTodayLocalStr() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    }
+
     function formatShortComment(comment) {
       const clean = String(comment || '').trim();
       if (!clean) return '';
@@ -423,6 +430,9 @@
     });
 
     function initOrganizerForms() {
+      const addDateInput = document.getElementById('addDate');
+      addDateInput.min = getTodayLocalStr();
+
       const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
       const defaultLieu = lieuxOptions.length ? lieuxOptions[0].value : '';
 
@@ -460,7 +470,7 @@
         });
       });
 
-      ['addDate', 'addStart', 'addEnd', 'editDate', 'editStart', 'editEnd'].forEach(id => {
+      ['addDate', 'addStart', 'addEnd', 'editStart', 'editEnd'].forEach(id => {
         document.getElementById(id).addEventListener('input', updatePreviews);
       });
       updatePreviews();
@@ -471,6 +481,12 @@
     }
 
     function updatePreviews() {
+      const editDateInput = document.getElementById('editDate');
+      const lockedEditDate = editDateInput.dataset.lockedDate || editDateInput.value;
+      if (lockedEditDate && editDateInput.value !== lockedEditDate) {
+        editDateInput.value = lockedEditDate;
+      }
+
       document.getElementById('addPreview').textContent = formatNomSortiePreview(
         document.getElementById('addDate').value,
         document.getElementById('addStart').value,
@@ -479,7 +495,7 @@
         getCheckedValues('addMoyensGroup')
       );
       document.getElementById('editPreview').textContent = formatNomSortiePreview(
-        document.getElementById('editDate').value,
+        lockedEditDate,
         document.getElementById('editStart').value,
         document.getElementById('editEnd').value,
         document.getElementById('editLieu').value,
@@ -511,7 +527,6 @@
         const li = document.createElement('li');
         li.className = 'sortie-item';
 
-        // Mise en évidence en bleu si la sortie appartient aux lieux de l'organisateur connecté
         if (item.canEdit) {
           li.classList.add('org-lieu');
         }
@@ -575,6 +590,9 @@
     document.querySelectorAll('.toolbar button').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetId = btn.dataset.target;
+        if (targetId === 'panelAdd') {
+          document.getElementById('addDate').min = getTodayLocalStr();
+        }
         document.querySelectorAll('.panel').forEach(p => {
           if (p.id === targetId) p.classList.toggle('active');
           else p.classList.remove('active');
@@ -620,13 +638,14 @@
       const startParts = splitIsoToLocal(selected.debut);
       const endParts = splitIsoToLocal(selected.fin);
 
+      const editDateInput = document.getElementById('editDate');
       document.getElementById('editId').value = selected.id;
-      document.getElementById('editDate').value = startParts.date;
+      editDateInput.value = startParts.date;
+      editDateInput.dataset.lockedDate = startParts.date;
       document.getElementById('editStart').value = startParts.time;
       document.getElementById('editEnd').value = endParts.time;
       document.getElementById('editComment').value = selected.commentaire || '';
 
-      // Conserver les IDs existants et afficher la liste lisible des participants inscrits
       currentEditParticipantIds = selected.participantIds || [];
       document.getElementById('editParticipantsDisplay').textContent = formatParticipantsList(selected.participantNames);
 
@@ -670,7 +689,12 @@
       const endStr = document.getElementById('addEnd').value;
       const lieuVal = document.getElementById('addLieu').value;
       const moyens = getCheckedValues('addMoyensGroup');
+      const todayStr = getTodayLocalStr();
 
+      if (!dateStr || dateStr < todayStr) {
+        statusDiv.textContent = 'Erreur : La date de la sortie ne peut pas être antérieure à aujourd’hui.';
+        return;
+      }
       if (!lieuVal) {
         statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
         return;
@@ -704,12 +728,17 @@
 
     editForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const dateStr = document.getElementById('editDate').value;
+      const editDateInput = document.getElementById('editDate');
+      const dateStr = editDateInput.dataset.lockedDate || editDateInput.value;
       const startStr = document.getElementById('editStart').value;
       const endStr = document.getElementById('editEnd').value;
       const lieuVal = document.getElementById('editLieu').value;
       const moyens = getCheckedValues('editMoyensGroup');
 
+      if (!dateStr) {
+        statusDiv.textContent = 'Erreur : Date d’origine introuvable.';
+        return;
+      }
       if (!lieuVal) {
         statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
         return;
