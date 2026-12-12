@@ -258,6 +258,19 @@
     const statusDiv = document.getElementById('status');
     const sortiesList = document.getElementById('sortiesList');
     const editForm = document.getElementById('editForm');
+    
+    // Pré-remplissage automatique de l'identifiant depuis le paramètre ?id=... de l'URL
+    (function prefillLoginFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const urlId = params.get('id');
+      if (urlId) {
+        const loginIdInput = document.getElementById('loginId');
+        const loginPinInput = document.getElementById('loginPin');
+        loginIdInput.value = urlId.trim();
+        // Place le curseur directement sur le champ Code PIN
+        loginPinInput.focus();
+      }
+    })();
 
     let sessionCreds = null;
     let currentUser = null;
