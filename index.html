@@ -807,19 +807,23 @@
             cachedRecords = data.records || [];
             cachedInfosTechniques = data.infosTechniques || [];
             cachedDernieresSortiesCarnets = data.dernieresSortiesCarnets || [];
+            const isOrg = Boolean(currentUser.isOrganisateur || String(currentUser.statut || '').includes('organisateur'));
+            const isPart = Boolean(currentUser.isParticipant || String(currentUser.statut || '').includes('participant'));
 
-            const isOrg = currentUser.statut === "organisateur";
-            const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : "";
+            const roleLabels = [];
+            if (isOrg) roleLabels.push('Organisateur');
+            if (isPart) roleLabels.push('Participant');
+
+            const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
             document.getElementById("userName").textContent =
               `${currentUser.nom}${sigleTxt}`;
-            document.getElementById("userRole").textContent = isOrg
-              ? "Organisateur"
-              : "Participant";
+            document.getElementById("userRole").textContent = roleLabels.join(' & ') || 'Membre';
             document.getElementById("userLieuxInfo").textContent = isOrg
               ? `Lieux autorisés : ${currentUser.lieux.join(", ")}`
               : "";
 
             orgControls.style.display = isOrg ? "block" : "none";
+
 
             if (isOrg) {
               initOrganizerForms();
@@ -938,7 +942,7 @@
         renderSortiesList(cachedRecords);
         renderInfosTechniques(cachedInfosTechniques);
         renderDernieresSortiesCarnets(cachedDernieresSortiesCarnets);
-        if (currentUser?.statut === "organisateur") {
+        if (currentUser?.isOrganisateur) {
           populateOrganizerPickers(cachedRecords);
         }
       }
@@ -1097,7 +1101,6 @@
     }
 
       function renderSortiesList(records) {
-        const isPart = currentUser.statut === "participant";
         sortiesList.textContent = "";
 
         if (!records.length) {
@@ -1152,7 +1155,7 @@
             });
           }
 
-          if (isPart) {
+          if (item.canInscrire) {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = `btn-sm ${item.estInscrit ? "btn-del" : "btn-add"}`;
