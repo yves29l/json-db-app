@@ -420,6 +420,34 @@
       white-space: pre-line;
       word-break: break-word;
     }
+
+    textarea {
+      width: 100%;
+      padding: 0.45rem;
+      margin-top: 0.25rem;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      box-sizing: border-box;
+      background: white;
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      resize: vertical;
+      min-height: 85px;
+    }
+    .infos-tech-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+      margin-bottom: 0.6rem;
+    }
+    .infos-tech-header-bar h2 {
+      margin: 0;
+    }
+
     </style>
   </head>
   <body>
@@ -611,8 +639,37 @@
       <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
       <ul id="sortiesList" class="sorties-list"></ul>
 
+      <div class="infos-tech-header-bar">
       <h2>Informations techniques des moyens communs :</h2>
-      <ul id="infosTechList" class="infos-tech-list"></ul>
+      <button type="button" id="toggleInfoTechBtn" class="btn-edit btn-sm" style="display:none; margin-top:0;">
+        ✎ Mettre à jour
+      </button>
+    </div>
+
+    <!-- Formulaire de mise à jour réservé aux profils isParticipant = true -->
+    <div id="panelInfoTech" class="panel card" style="margin-top:0.25rem;">
+      <strong>Mettre à jour les informations techniques</strong>
+      <form id="infoTechForm">
+        <label>Choisir le moyen commun</label>
+        <input type="hidden" id="infoTechMoyen" />
+        <div id="infoTechMoyenPicker" class="custom-select"></div>
+
+        <label for="infoTechText">Informations techniques (corrigez ou complétez le texte)</label>
+        <textarea
+          id="infoTechText"
+          maxlength="1000"
+          required
+          placeholder="Saisissez l'état technique actuel du moyen..."
+        ></textarea>
+
+        <div class="toolbar" style="margin-top:0.75rem;">
+          <button type="submit" class="btn-add">Enregistrer la mise à jour</button>
+          <button type="button" id="cancelInfoTechBtn" class="btn-neutral">Annuler</button>
+        </div>
+      </form>
+    </div>
+
+    <ul id="infosTechList" class="infos-tech-list"></ul>
 
       <h2>Dernière sortie du carnet de bord :</h2>
       <ul id="carnetsLastList" class="carnets-list"></ul>
@@ -809,7 +866,10 @@
             cachedDernieresSortiesCarnets = data.dernieresSortiesCarnets || [];
             const isOrg = Boolean(currentUser.isOrganisateur || String(currentUser.statut || '').includes('organisateur'));
             const isPart = Boolean(currentUser.isParticipant || String(currentUser.statut || '').includes('participant'));
-
+            const toggleInfoTechBtn = document.getElementById('toggleInfoTechBtn');
+            const panelInfoTech = document.getElementById('panelInfoTech');
+            toggleInfoTechBtn.style.display = isPart ? 'inline-block' : 'none';
+            panelInfoTech.classList.remove('active');
             const roleLabels = [];
             if (isOrg) roleLabels.push('Organisateur');
             if (isPart) roleLabels.push('Participant');
@@ -848,6 +908,8 @@
         appArea.style.display = "none";
         loginCard.style.display = "block";
         statusDiv.textContent = "Déconnecté.";
+        document.getElementById('toggleInfoTechBtn').style.display = 'none';
+        document.getElementById('panelInfoTech').classList.remove('active');
       });
 
       function initOrganizerForms() {
@@ -1007,6 +1069,76 @@
 
         container.appendChild(fragment);
       }
+
+    function populateInfoTechPicker(selectedAbbrev) {
+      const options = availableMoyens.map(m => ({
+        value: m.abreviation,
+        label: `${m.moyenName} (${m.abreviation})`
+      }));
+      const defaultVal = selectedAbbrev || (options.length ? options[0].value : '');
+
+      renderCustomSelect({
+        containerId: 'infoTechMoyenPicker',
+        hiddenInputId: 'infoTechMoyen',
+        options: options,
+        placeholder: '-- Sélectionnez un moyen --',
+        selectedValue: defaultVal,
+        onChange: loadCurrentInfoTechText
+      });
+
+      loadCurrentInfoTechText(defaultVal);
+    }
+
+    function loadCurrentInfoTechText(moyenAbbrev) {
+      const textarea = document.getElementById('infoTechText');
+      const found = cachedInfosTechniques.find(
+        i => String(i.abreviation || '').toLowerCase() === String(moyenAbbrev || '').toLowerCase()
+      );
+      textarea.value = (found && found.texte) ? found.texte : '';
+    }
+
+    document.getElementById('toggleInfoTechBtn').addEventListener('click', () => {
+      const panel = document.getElementById('panelInfoTech');
+      const willOpen = !panel.classList.contains('active');
+      if (willOpen) {
+        populateInfoTechPicker(document.getElementById('infoTechMoyen').value);
+        panel.classList.add('active');
+      } else {
+        panel.classList.remove('active');
+      }
+      statusDiv.textContent = '';
+    });
+
+    document.getElementById('cancelInfoTechBtn').addEventListener('click', () => {
+      document.getElementById('panelInfoTech').classList.remove('active');
+      statusDiv.textContent = '';
+    });
+
+    document.getElementById('infoTechForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const moyenVal = document.getElementById('infoTechMoyen').value;
+      const texteVal = document.getElementById('infoTechText').value.trim();
+
+      if (!moyenVal) {
+        statusDiv.textContent = 'Erreur : Sélectionnez un moyen commun.';
+        return;
+      }
+      if (!texteVal) {
+        statusDiv.textContent = 'Erreur : Saisissez un texte d’informations techniques.';
+        return;
+      }
+
+      const data = await callApi({
+        action: 'update_info_tech',
+        moyen: moyenVal,
+        texte: texteVal
+      });
+
+      cachedInfosTechniques = data.infosTechniques || [];
+      renderInfosTechniques(cachedInfosTechniques);
+      document.getElementById('panelInfoTech').classList.remove('active');
+      statusDiv.textContent = `Informations techniques mises à jour pour ${moyenVal}.`;
+    });
 
     function renderDernieresSortiesCarnets(carnetsList) {
       const container = document.getElementById('carnetsLastList');
