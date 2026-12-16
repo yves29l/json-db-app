@@ -102,6 +102,39 @@
     .sortie-item.expandable.expanded .sortie-line2::after {
       content: " ▴";
     }
+
+/* Section Informations techniques des moyens communs */
+    .infos-tech-list { list-style: none; padding: 0; margin: 0.6rem 0 1.25rem; }
+    .info-tech-item {
+      padding: 0.7rem 0.85rem;
+      border: 1px solid #d1d5db;
+      border-left: 4px solid #2563eb;
+      border-radius: 6px;
+      background: #ffffff;
+      margin-bottom: 0.6rem;
+    }
+    .info-tech-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: #111827;
+    }
+    .info-tech-date {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #4b5563;
+    }
+    .info-tech-body {
+      margin: 0.35rem 0 0;
+      font-size: 0.84rem;
+      color: #374151;
+      white-space: pre-line;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
@@ -245,6 +278,14 @@
     <h2>Liste des sorties programmées :</h2>
     <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
     <ul id="sortiesList" class="sorties-list"></ul>
+    
+    <h2>Liste des sorties programmées :</h2>
+    <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
+    <ul id="sortiesList" class="sorties-list"></ul>
+
+    <h2>Informations techniques des moyens communs :</h2>
+    <ul id="infosTechList" class="infos-tech-list"></ul>
+
   </div>
 
   <div id="status"></div>
@@ -276,6 +317,7 @@
     let currentUser = null;
     let availableMoyens = [];
     let cachedRecords = [];
+    let cachedInfosTechniques = [];
     let currentEditParticipantIds = [];
 
     // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
@@ -409,6 +451,7 @@
         currentUser = data.user;
         availableMoyens = data.moyens || [];
         cachedRecords = data.records || [];
+        cachedInfosTechniques = data.infosTechniques || [];
 
         const isOrg = currentUser.statut === 'organisateur';
         const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
@@ -435,6 +478,7 @@
       sessionCreds = null;
       currentUser = null;
       cachedRecords = [];
+      cachedInfosTechniques = [];
       currentEditParticipantIds = [];
       document.getElementById('loginForm').reset();
       appArea.style.display = 'none';
@@ -518,9 +562,68 @@
 
     function renderApp() {
       renderSortiesList(cachedRecords);
+      renderInfosTechniques(cachedInfosTechniques);
       if (currentUser?.statut === 'organisateur') {
         populateOrganizerPickers(cachedRecords);
       }
+    }
+
+    function formatFrDate(dateStr) {
+      if (!dateStr) return '';
+      const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : String(dateStr);
+    }
+
+    function renderInfosTechniques(infosList) {
+      const container = document.getElementById('infosTechList');
+      container.textContent = '';
+
+      const items = (infosList && infosList.length)
+        ? infosList
+        : availableMoyens.map(m => ({
+            moyenName: m.moyenName,
+            abreviation: m.abreviation,
+            date: null,
+            texte: ''
+          }));
+
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'info-tech-item';
+        li.textContent = 'Aucun moyen commun déclaré.';
+        container.appendChild(li);
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'info-tech-item';
+
+        const header = document.createElement('div');
+        header.className = 'info-tech-header';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = `${item.moyenName} (${item.abreviation})`;
+        header.appendChild(titleSpan);
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'info-tech-date';
+        dateSpan.textContent = item.date
+          ? `Mise à jour le ${formatFrDate(item.date)}`
+          : 'Aucune mise à jour';
+        header.appendChild(dateSpan);
+
+        const body = document.createElement('p');
+        body.className = 'info-tech-body';
+        body.textContent = item.texte || 'Aucune information technique enregistrée.';
+
+        li.appendChild(header);
+        li.appendChild(body);
+        fragment.appendChild(li);
+      });
+
+      container.appendChild(fragment);
     }
 
     function renderSortiesList(records) {
@@ -800,7 +903,9 @@
 
     document.getElementById('refreshBtn').addEventListener('click', async () => {
       const data = await callApi({ action: 'list' });
+      availableMoyens = data.moyens || availableMoyens;
       cachedRecords = data.records || [];
+      cachedInfosTechniques = data.infosTechniques || [];
       renderApp();
       statusDiv.textContent = 'Liste actualisée.';
     });
