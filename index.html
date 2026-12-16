@@ -1,914 +1,1262 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gestion des Sorties &amp; Moyens Communs</title>
-  <meta name="theme-color" content="#2563eb">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Sorties">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./icon-512.png">
-  <link rel="apple-touch-icon" href="./icon-512.png">
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 1.25rem auto; padding: 0 0.75rem; line-height: 1.45; color: #1f2937; }
-    h1 { font-size: 1.45rem; margin-bottom: 1rem; }
-    h2 { font-size: 1.2rem; margin: 1.25rem 0 0.6rem; }
-    .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; background: #f9fafb; }
-    label { display: block; font-weight: 600; margin-top: 0.75rem; font-size: 0.88rem; }
-    input[type="text"], input[type="password"], input[type="date"], input[type="time"], select {
-      width: 100%; padding: 0.45rem; margin-top: 0.25rem; border: 1px solid #9ca3af; border-radius: 4px; box-sizing: border-box; background: white; font-family: inherit; font-size: 0.88rem;
-      -webkit-appearance: none; appearance: none;
-    }
-    input[readonly] { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .row-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0.75rem; }
-    @media (max-width: 650px) {
-      body { margin: 0.75rem auto; padding: 0 0.55rem; }
-      h1 { font-size: 1.25rem; }
-      h2 { font-size: 1.08rem; }
-      .card { padding: 0.85rem; }
-      .row-2, .row-3 { grid-template-columns: 1fr; gap: 0.4rem; }
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestion des Sorties &amp; Moyens Communs</title>
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sorties" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./icon-512.png" />
+    <link rel="apple-touch-icon" href="./icon-512.png" />
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        max-width: 900px;
+        margin: 1.25rem auto;
+        padding: 0 0.75rem;
+        line-height: 1.45;
+        color: #1f2937;
+      }
+      h1 {
+        font-size: 1.45rem;
+        margin-bottom: 1rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 1.25rem 0 0.6rem;
+      }
+      .card {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.25rem;
+        background: #f9fafb;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-top: 0.75rem;
+        font-size: 0.88rem;
+      }
+      input[type="text"],
+      input[type="password"],
+      input[type="date"],
+      input[type="time"],
+      select {
+        width: 100%;
+        padding: 0.45rem;
+        margin-top: 0.25rem;
+        border: 1px solid #9ca3af;
+        border-radius: 4px;
+        box-sizing: border-box;
+        background: white;
+        font-family: inherit;
+        font-size: 0.88rem;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      input[readonly] {
+        background: #e5e7eb;
+        color: #4b5563;
+        cursor: not-allowed;
+      }
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+      }
+      .row-3 {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        gap: 0.75rem;
+      }
+      @media (max-width: 650px) {
+        body {
+          margin: 0.75rem auto;
+          padding: 0 0.55rem;
+        }
+        h1 {
+          font-size: 1.25rem;
+        }
+        h2 {
+          font-size: 1.08rem;
+        }
+        .card {
+          padding: 0.85rem;
+        }
+        .row-2,
+        .row-3 {
+          grid-template-columns: 1fr;
+          gap: 0.4rem;
+        }
+      }
 
-    /* Sélecteur déroulant personnalisé universel (iOS Safari, Android Chrome, Desktop) */
-    .custom-select { position: relative; margin-top: 0.25rem; width: 100%; }
-    .custom-select-btn {
-      width: 100%; text-align: left; padding: 0.5rem 2rem 0.5rem 0.55rem;
-      background: #ffffff; color: #1f2937; border: 1px solid #9ca3af; border-radius: 4px;
-      font-size: 0.78rem; font-weight: 500; line-height: 1.35; cursor: pointer;
-      position: relative; white-space: normal; word-break: break-word;
-      touch-action: manipulation;
-    }
-    .custom-select-btn::after {
-      content: "▾"; position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%);
-      font-size: 0.85rem; color: #4b5563;
-    }
-    .custom-select-menu {
-      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 50;
-      background: #ffffff; border: 1px solid #9ca3af; border-radius: 4px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); max-height: 220px; overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .custom-select-menu.open { display: block; }
-    .custom-select-option {
-      padding: 0.5rem 0.6rem; font-size: 0.78rem; line-height: 1.35; color: #111827;
-      border-bottom: 1px solid #f3f4f6; cursor: pointer; word-break: break-word;
-      touch-action: manipulation;
-    }
-    .custom-select-option:last-child { border-bottom: none; }
-    .custom-select-option:hover, .custom-select-option:active { background: #eff6ff; color: #1d4ed8; }
-    .custom-select-option.selected { background: #dbeafe; font-weight: 600; }
+      /* Sélecteur déroulant personnalisé universel (iOS Safari, Android Chrome, Desktop) */
+      .custom-select {
+        position: relative;
+        margin-top: 0.25rem;
+        width: 100%;
+      }
+      .custom-select-btn {
+        width: 100%;
+        text-align: left;
+        padding: 0.5rem 2rem 0.5rem 0.55rem;
+        background: #ffffff;
+        color: #1f2937;
+        border: 1px solid #9ca3af;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        line-height: 1.35;
+        cursor: pointer;
+        position: relative;
+        white-space: normal;
+        word-break: break-word;
+        touch-action: manipulation;
+      }
+      .custom-select-btn::after {
+        content: "▾";
+        position: absolute;
+        right: 0.65rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.85rem;
+        color: #4b5563;
+      }
+      .custom-select-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 2px);
+        z-index: 50;
+        background: #ffffff;
+        border: 1px solid #9ca3af;
+        border-radius: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        max-height: 220px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .custom-select-menu.open {
+        display: block;
+      }
+      .custom-select-option {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.78rem;
+        line-height: 1.35;
+        color: #111827;
+        border-bottom: 1px solid #f3f4f6;
+        cursor: pointer;
+        word-break: break-word;
+        touch-action: manipulation;
+      }
+      .custom-select-option:last-child {
+        border-bottom: none;
+      }
+      .custom-select-option:hover,
+      .custom-select-option:active {
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+      .custom-select-option.selected {
+        background: #dbeafe;
+        font-weight: 600;
+      }
 
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; padding: 0.5rem; background: white; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.86rem; }
-    .checkbox-item { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; margin: 0; cursor: pointer; touch-action: manipulation; }
-    .info-box { margin-top: 0.4rem; padding: 0.5rem 0.65rem; background: #ffffff; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.84rem; color: #374151; }
-    .preview-box { margin-top: 0.75rem; padding: 0.55rem; background: #eff6ff; border-left: 4px solid #2563eb; font-family: monospace; font-size: 0.8rem; word-break: break-word; }
-    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.85rem; }
-    button { padding: 0.5rem 0.85rem; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; touch-action: manipulation; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: #2563eb; }
-    .btn-add { background: #16a34a; }
-    .btn-edit { background: #2563eb; }
-    .btn-del { background: #dc2626; }
-    .btn-neutral { background: #4b5563; }
-    .btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; margin-top: 0.35rem; }
-    .panel { display: none; border-top: 1px solid #d1d5db; margin-top: 0.85rem; padding-top: 0.85rem; }
-    .panel.active { display: block; }
-    .user-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.9rem; }
-    .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: #dbeafe; color: #1e40af; }
-    #status { margin-top: 0.75rem; font-size: 0.88rem; font-weight: 600; }
+      .checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        margin-top: 0.4rem;
+        padding: 0.5rem;
+        background: white;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 0.86rem;
+      }
+      .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-weight: 500;
+        margin: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .info-box {
+        margin-top: 0.4rem;
+        padding: 0.5rem 0.65rem;
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 0.84rem;
+        color: #374151;
+      }
+      .preview-box {
+        margin-top: 0.75rem;
+        padding: 0.55rem;
+        background: #eff6ff;
+        border-left: 4px solid #2563eb;
+        font-family: monospace;
+        font-size: 0.8rem;
+        word-break: break-word;
+      }
+      .toolbar {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.85rem;
+      }
+      button {
+        padding: 0.5rem 0.85rem;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+        color: white;
+        font-size: 0.85rem;
+        touch-action: manipulation;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: #2563eb;
+      }
+      .btn-add {
+        background: #16a34a;
+      }
+      .btn-edit {
+        background: #2563eb;
+      }
+      .btn-del {
+        background: #dc2626;
+      }
+      .btn-neutral {
+        background: #4b5563;
+      }
+      .btn-sm {
+        padding: 0.35rem 0.7rem;
+        font-size: 0.8rem;
+        margin-top: 0.35rem;
+      }
+      .panel {
+        display: none;
+        border-top: 1px solid #d1d5db;
+        margin-top: 0.85rem;
+        padding-top: 0.85rem;
+      }
+      .panel.active {
+        display: block;
+      }
+      .user-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+      }
+      .badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      #status {
+        margin-top: 0.75rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
 
-    /* Liste compacte des sorties programmées */
-    .sorties-list { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-    .sortie-item { padding: 0.65rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; background: #ffffff; margin-bottom: 0.55rem; }
-    .sortie-line1 { font-weight: 600; font-size: 0.86rem; color: #111827; word-break: break-word; }
-    .sortie-line2 { padding-left: 1.1rem; margin-top: 0.2rem; font-size: 0.82rem; color: #374151; word-break: break-word; }
+      /* Liste compacte des sorties programmées */
+      .sorties-list {
+        list-style: none;
+        padding: 0;
+        margin: 0.75rem 0 0;
+      }
+      .sortie-item {
+        padding: 0.65rem 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        background: #ffffff;
+        margin-bottom: 0.55rem;
+      }
+      .sortie-line1 {
+        font-weight: 600;
+        font-size: 0.86rem;
+        color: #111827;
+        word-break: break-word;
+      }
+      .sortie-line2 {
+        padding-left: 1.1rem;
+        margin-top: 0.2rem;
+        font-size: 0.82rem;
+        color: #374151;
+        word-break: break-word;
+      }
 
-    /* Couleur bleue pour les sorties rattachées aux lieux de l'organisateur connecté */
-    .sortie-item.org-lieu .sortie-line1,
-    .sortie-item.org-lieu .sortie-line2 {
-      color: #1d4ed8;
-    }
+      /* Couleur bleue pour les sorties rattachées aux lieux de l'organisateur connecté */
+      .sortie-item.org-lieu .sortie-line1,
+      .sortie-item.org-lieu .sortie-line2 {
+        color: #1d4ed8;
+      }
 
-    .sortie-item.expandable { cursor: pointer; touch-action: manipulation; }
-    .sortie-item.expandable .sortie-line2::after {
-      content: " ▾";
-      font-size: 0.75rem;
-      color: #2563eb;
-      font-weight: 600;
-    }
-    .sortie-item.expandable.expanded .sortie-line2::after {
-      content: " ▴";
-    }
+      .sortie-item.expandable {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .sortie-item.expandable .sortie-line2::after {
+        content: " ▾";
+        font-size: 0.75rem;
+        color: #2563eb;
+        font-weight: 600;
+      }
+      .sortie-item.expandable.expanded .sortie-line2::after {
+        content: " ▴";
+      }
 
-/* Section Informations techniques des moyens communs */
-    .infos-tech-list { list-style: none; padding: 0; margin: 0.6rem 0 1.25rem; }
-    .info-tech-item {
-      padding: 0.7rem 0.85rem;
-      border: 1px solid #d1d5db;
-      border-left: 4px solid #2563eb;
-      border-radius: 6px;
-      background: #ffffff;
-      margin-bottom: 0.6rem;
-    }
-    .info-tech-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      font-weight: 600;
-      font-size: 0.88rem;
-      color: #111827;
-    }
-    .info-tech-date {
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: #4b5563;
-    }
-    .info-tech-body {
-      margin: 0.35rem 0 0;
-      font-size: 0.84rem;
-      color: #374151;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-  </style>
-</head>
-<body>
-  <h1>Planification des Sorties &amp; Moyens Communs</h1>
+      /* Section Informations techniques des moyens communs */
+      .infos-tech-list {
+        list-style: none;
+        padding: 0;
+        margin: 0.6rem 0 1.25rem;
+      }
+      .info-tech-item {
+        padding: 0.7rem 0.85rem;
+        border: 1px solid #d1d5db;
+        border-left: 4px solid #2563eb;
+        border-radius: 6px;
+        background: #ffffff;
+        margin-bottom: 0.6rem;
+      }
+      .info-tech-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        font-weight: 600;
+        font-size: 0.88rem;
+        color: #111827;
+      }
+      .info-tech-date {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #4b5563;
+      }
+      .info-tech-body {
+        margin: 0.35rem 0 0;
+        font-size: 0.84rem;
+        color: #374151;
+        white-space: pre-line;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Planification des Sorties &amp; Moyens Communs</h1>
 
-  <!-- Carte Identification -->
-  <div class="card" id="loginCard">
-    <strong>Connexion à votre espace</strong>
-    <form id="loginForm">
-      <div class="row-2">
-        <div>
-          <label for="loginId">Identifiant</label>
-          <input type="text" id="loginId" required autocomplete="username" placeholder="Votre identifiant">
+    <!-- Carte Identification -->
+    <div class="card" id="loginCard">
+      <strong>Connexion à votre espace</strong>
+      <form id="loginForm">
+        <div class="row-2">
+          <div>
+            <label for="loginId">Identifiant</label>
+            <input
+              type="text"
+              id="loginId"
+              required
+              autocomplete="username"
+              placeholder="Votre identifiant"
+            />
+          </div>
+          <div>
+            <label for="loginPin">Code PIN</label>
+            <input
+              type="password"
+              id="loginPin"
+              required
+              autocomplete="current-password"
+              placeholder="Votre code secret"
+            />
+          </div>
         </div>
-        <div>
-          <label for="loginPin">Code PIN</label>
-          <input type="password" id="loginPin" required autocomplete="current-password" placeholder="Votre code secret">
-        </div>
-      </div>
-      <button type="submit" class="btn-primary" style="margin-top:1rem;">Se connecter</button>
-    </form>
-  </div>
-
-  <!-- Espace connecté -->
-  <div id="appArea" style="display:none;">
-    <div class="card">
-      <div class="user-bar">
-        <div>
-          Connecté : <strong id="userName"></strong>
-          <span class="badge" id="userRole"></span>
-          <span id="userLieuxInfo" style="display:block; font-size:0.8rem; color:#4b5563; margin-top:0.2rem;"></span>
-        </div>
-        <button type="button" id="logoutBtn" class="btn-neutral">Se déconnecter</button>
-      </div>
-
-      <!-- Outils réservés au statut "organisateur" -->
-      <div id="orgControls" style="display:none;">
-        <div class="toolbar">
-          <button type="button" class="btn-add" data-target="panelAdd">+ Programmer</button>
-          <button type="button" class="btn-edit" data-target="panelEdit">✎ Modifier</button>
-          <button type="button" class="btn-del" data-target="panelDelete">🗑 Supprimer</button>
-        </div>
-
-        <!-- Menu Ajouter (date antérieure à aujourd'hui bloquée) -->
-        <div id="panelAdd" class="panel">
-          <strong>Nouvelle sortie</strong>
-          <form id="addForm">
-            <div class="row-3">
-              <div>
-                <label for="addDate">Date du jour</label>
-                <input type="date" id="addDate" required>
-              </div>
-              <div>
-                <label for="addStart">Heure de début</label>
-                <input type="time" id="addStart" required>
-              </div>
-              <div>
-                <label for="addEnd">Heure de fin</label>
-                <input type="time" id="addEnd" required>
-              </div>
-            </div>
-
-            <label>Lieu de la sortie (vos lieux autorisés)</label>
-            <input type="hidden" id="addLieu">
-            <div id="addLieuPicker" class="custom-select"></div>
-
-            <label>Moyens communs utilisés</label>
-            <div id="addMoyensGroup" class="checkbox-group"></div>
-
-            <div class="preview-box" id="addPreview">Aperçu nom de sortie : (complétez les champs)</div>
-
-            <label for="addComment">Commentaire (optionnel)</label>
-            <input type="text" id="addComment" maxlength="500" placeholder="Précisions sur la sortie...">
-
-            <button type="submit" class="btn-add" style="margin-top:1rem;">Valider et réserver les moyens</button>
-          </form>
-        </div>
-
-        <!-- Menu Modifier (date du jour verrouillée en lecture seule) -->
-        <div id="panelEdit" class="panel">
-          <strong>Modifier une de vos sorties</strong>
-          <label>Choisir la sortie à modifier</label>
-          <input type="hidden" id="editSelect">
-          <div id="editSelectPicker" class="custom-select"></div>
-
-          <form id="editForm" style="display:none;">
-            <input type="hidden" id="editId">
-            <div class="row-3">
-              <div>
-                <label for="editDate">Date du jour (non modifiable)</label>
-                <input type="date" id="editDate" required readonly>
-              </div>
-              <div>
-                <label for="editStart">Heure de début</label>
-                <input type="time" id="editStart" required>
-              </div>
-              <div>
-                <label for="editEnd">Heure de fin</label>
-                <input type="time" id="editEnd" required>
-              </div>
-            </div>
-
-            <label>Lieu de la sortie</label>
-            <input type="hidden" id="editLieu">
-            <div id="editLieuPicker" class="custom-select"></div>
-
-            <label>Moyens communs utilisés</label>
-            <div id="editMoyensGroup" class="checkbox-group"></div>
-
-            <div class="preview-box" id="editPreview">Aperçu nom de sortie</div>
-
-            <label for="editComment">Commentaire</label>
-            <input type="text" id="editComment" maxlength="500">
-
-            <label>Participants déjà inscrits</label>
-            <div id="editParticipantsDisplay" class="info-box">Aucun inscrit</div>
-
-            <button type="submit" class="btn-edit" style="margin-top:1rem;">Enregistrer les modifications</button>
-          </form>
-        </div>
-
-        <!-- Menu Supprimer (liste des participants déjà inscrits au-dessus du bouton de confirmation) -->
-        <div id="panelDelete" class="panel">
-          <strong>Supprimer une de vos sorties</strong>
-          <form id="deleteForm">
-            <label>Choisir la sortie à supprimer</label>
-            <input type="hidden" id="deleteSelect">
-            <div id="deleteSelectPicker" class="custom-select"></div>
-
-            <div id="deleteParticipantsBox" style="display:none;">
-              <label>Participants déjà inscrits</label>
-              <div id="deleteParticipantsDisplay" class="info-box"></div>
-            </div>
-
-            <button type="submit" class="btn-del" style="margin-top:1rem;">Confirmer la suppression</button>
-          </form>
-        </div>
-      </div>
+        <button type="submit" class="btn-primary" style="margin-top: 1rem">
+          Se connecter
+        </button>
+      </form>
     </div>
 
-    <h2>Liste des sorties programmées :</h2>
-    <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
-    <ul id="sortiesList" class="sorties-list"></ul>
-    
-    <h2>Liste des sorties programmées :</h2>
-    <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
-    <ul id="sortiesList" class="sorties-list"></ul>
+    <!-- Espace connecté -->
+    <div id="appArea" style="display: none">
+      <div class="card">
+        <div class="user-bar">
+          <div>
+            Connecté : <strong id="userName"></strong>
+            <span class="badge" id="userRole"></span>
+            <span
+              id="userLieuxInfo"
+              style="
+                display: block;
+                font-size: 0.8rem;
+                color: #4b5563;
+                margin-top: 0.2rem;
+              "
+            ></span>
+          </div>
+          <button type="button" id="logoutBtn" class="btn-neutral">
+            Se déconnecter
+          </button>
+        </div>
 
-    <h2>Informations techniques des moyens communs :</h2>
-    <ul id="infosTechList" class="infos-tech-list"></ul>
+        <!-- Outils réservés au statut "organisateur" -->
+        <div id="orgControls" style="display: none">
+          <div class="toolbar">
+            <button type="button" class="btn-add" data-target="panelAdd">
+              + Programmer
+            </button>
+            <button type="button" class="btn-edit" data-target="panelEdit">
+              ✎ Modifier
+            </button>
+            <button type="button" class="btn-del" data-target="panelDelete">
+              🗑 Supprimer
+            </button>
+          </div>
 
-  </div>
+          <!-- Menu Ajouter (date antérieure à aujourd'hui bloquée) -->
+          <div id="panelAdd" class="panel">
+            <strong>Nouvelle sortie</strong>
+            <form id="addForm">
+              <div class="row-3">
+                <div>
+                  <label for="addDate">Date du jour</label>
+                  <input type="date" id="addDate" required />
+                </div>
+                <div>
+                  <label for="addStart">Heure de début</label>
+                  <input type="time" id="addStart" required />
+                </div>
+                <div>
+                  <label for="addEnd">Heure de fin</label>
+                  <input type="time" id="addEnd" required />
+                </div>
+              </div>
 
-  <div id="status"></div>
+              <label>Lieu de la sortie (vos lieux autorisés)</label>
+              <input type="hidden" id="addLieu" />
+              <div id="addLieuPicker" class="custom-select"></div>
 
-  <script>
-    const WORKER_URL = 'https://json-db-relay.yves29-legendre.workers.dev';
+              <label>Moyens communs utilisés</label>
+              <div id="addMoyensGroup" class="checkbox-group"></div>
 
-    const loginCard = document.getElementById('loginCard');
-    const appArea = document.getElementById('appArea');
-    const orgControls = document.getElementById('orgControls');
-    const statusDiv = document.getElementById('status');
-    const sortiesList = document.getElementById('sortiesList');
-    const editForm = document.getElementById('editForm');
-    
-    // Pré-remplissage automatique de l'identifiant depuis le paramètre ?id=... de l'URL
-    (function prefillLoginFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const urlId = params.get('id');
-      if (urlId) {
-        const loginIdInput = document.getElementById('loginId');
-        const loginPinInput = document.getElementById('loginPin');
-        loginIdInput.value = urlId.trim();
-        // Place le curseur directement sur le champ Code PIN
-        loginPinInput.focus();
-      }
-    })();
+              <div class="preview-box" id="addPreview">
+                Aperçu nom de sortie : (complétez les champs)
+              </div>
 
-    let sessionCreds = null;
-    let currentUser = null;
-    let availableMoyens = [];
-    let cachedRecords = [];
-    let cachedInfosTechniques = [];
-    let currentEditParticipantIds = [];
+              <label for="addComment">Commentaire (optionnel)</label>
+              <input
+                type="text"
+                id="addComment"
+                maxlength="500"
+                placeholder="Précisions sur la sortie..."
+              />
 
-    // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
-    function renderCustomSelect({ containerId, hiddenInputId, options, placeholder, selectedValue, onChange }) {
-      const container = document.getElementById(containerId);
-      const hiddenInput = document.getElementById(hiddenInputId);
-      container.textContent = '';
+              <button type="submit" class="btn-add" style="margin-top: 1rem">
+                Valider et réserver les moyens
+              </button>
+            </form>
+          </div>
 
-      const currentOpt = options.find(o => o.value === selectedValue);
-      hiddenInput.value = currentOpt ? currentOpt.value : '';
+          <!-- Menu Modifier (date du jour verrouillée en lecture seule) -->
+          <div id="panelEdit" class="panel">
+            <strong>Modifier une de vos sorties</strong>
+            <label>Choisir la sortie à modifier</label>
+            <input type="hidden" id="editSelect" />
+            <div id="editSelectPicker" class="custom-select"></div>
 
-      const triggerBtn = document.createElement('button');
-      triggerBtn.type = 'button';
-      triggerBtn.className = 'custom-select-btn';
-      triggerBtn.textContent = currentOpt ? currentOpt.label : placeholder;
+            <form id="editForm" style="display: none">
+              <input type="hidden" id="editId" />
+              <div class="row-3">
+                <div>
+                  <label for="editDate">Date du jour (non modifiable)</label>
+                  <input type="date" id="editDate" required readonly />
+                </div>
+                <div>
+                  <label for="editStart">Heure de début</label>
+                  <input type="time" id="editStart" required />
+                </div>
+                <div>
+                  <label for="editEnd">Heure de fin</label>
+                  <input type="time" id="editEnd" required />
+                </div>
+              </div>
 
-      const menu = document.createElement('div');
-      menu.className = 'custom-select-menu';
+              <label>Lieu de la sortie</label>
+              <input type="hidden" id="editLieu" />
+              <div id="editLieuPicker" class="custom-select"></div>
 
-      options.forEach(opt => {
-        const item = document.createElement('div');
-        item.className = 'custom-select-option' + (opt.value === hiddenInput.value ? ' selected' : '');
-        item.textContent = opt.label;
-        item.addEventListener('click', (e) => {
-          e.stopPropagation();
-          hiddenInput.value = opt.value;
-          triggerBtn.textContent = opt.label;
-          menu.querySelectorAll('.custom-select-option').forEach(el => el.classList.remove('selected'));
-          item.classList.add('selected');
-          menu.classList.remove('open');
-          if (onChange) onChange(opt.value);
-        });
-        menu.appendChild(item);
-      });
+              <label>Moyens communs utilisés</label>
+              <div id="editMoyensGroup" class="checkbox-group"></div>
 
-      triggerBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = menu.classList.contains('open');
-        document.querySelectorAll('.custom-select-menu.open').forEach(m => m.classList.remove('open'));
-        if (!isOpen) menu.classList.add('open');
-      });
+              <div class="preview-box" id="editPreview">
+                Aperçu nom de sortie
+              </div>
 
-      container.appendChild(triggerBtn);
-      container.appendChild(menu);
-    }
+              <label for="editComment">Commentaire</label>
+              <input type="text" id="editComment" maxlength="500" />
 
-    document.addEventListener('click', () => {
-      document.querySelectorAll('.custom-select-menu.open').forEach(m => m.classList.remove('open'));
-    });
+              <label>Participants déjà inscrits</label>
+              <div id="editParticipantsDisplay" class="info-box">
+                Aucun inscrit
+              </div>
 
-    function toIsoWithOffset(dateStr, timeStr) {
-      const localDate = new Date(`${dateStr}T${timeStr}:00`);
-      const tzOffsetMin = -localDate.getTimezoneOffset();
-      const sign = tzOffsetMin >= 0 ? '+' : '-';
-      const pad = n => String(Math.floor(Math.abs(n))).padStart(2, '0');
-      return `${dateStr}T${timeStr}:00${sign}${pad(tzOffsetMin / 60)}:${pad(tzOffsetMin % 60)}`;
-    }
+              <button type="submit" class="btn-edit" style="margin-top: 1rem">
+                Enregistrer les modifications
+              </button>
+            </form>
+          </div>
 
-    function splitIsoToLocal(isoStr) {
-      const d = new Date(isoStr);
-      const pad = n => String(n).padStart(2, '0');
-      return {
-        date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-        time: `${pad(d.getHours())}:${pad(d.getMinutes())}`
-      };
-    }
+          <!-- Menu Supprimer (liste des participants déjà inscrits au-dessus du bouton de confirmation) -->
+          <div id="panelDelete" class="panel">
+            <strong>Supprimer une de vos sorties</strong>
+            <form id="deleteForm">
+              <label>Choisir la sortie à supprimer</label>
+              <input type="hidden" id="deleteSelect" />
+              <div id="deleteSelectPicker" class="custom-select"></div>
 
-    function getTodayLocalStr() {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    }
+              <div id="deleteParticipantsBox" style="display: none">
+                <label>Participants déjà inscrits</label>
+                <div id="deleteParticipantsDisplay" class="info-box"></div>
+              </div>
 
-    function formatShortComment(comment) {
-      const clean = String(comment || '').trim();
-      if (!clean) return '';
-      if (clean.length <= 15) return clean;
-      return clean.slice(0, 12) + '...';
-    }
+              <button type="submit" class="btn-del" style="margin-top: 1rem">
+                Confirmer la suppression
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
 
-    function formatParticipantsList(names) {
-      return (names && names.length) ? names.join(' / ') : 'Aucun inscrit';
-    }
+      <h2>Liste des sorties programmées :</h2>
+      <button type="button" id="refreshBtn" class="btn-neutral">Actualiser</button>
+      <ul id="sortiesList" class="sorties-list"></ul>
 
-    function formatNomSortiePreview(dateStr, startStr, endStr, lieu, moyensArr) {
-      if (!dateStr || !startStr || !endStr || !lieu || !moyensArr.length) {
-        return 'Aperçu nom de sortie : (complétez date, heures, lieu et moyens)';
-      }
-      const d = new Date(`${dateStr}T${startStr}:00`);
-      const jours = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-      const pad = n => String(n).padStart(2, '0');
-      const datePart = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${String(d.getFullYear()).slice(-2)}`;
-      return `Aperçu : ${jours[d.getDay()]} ${datePart} / ${startStr} - ${endStr} / ${lieu} ${moyensArr.join('&')}`;
-    }
+      <h2>Informations techniques des moyens communs :</h2>
+      <ul id="infosTechList" class="infos-tech-list"></ul>
+    </div>
 
-    async function callApi(payload) {
-      const buttons = document.querySelectorAll('button');
-      buttons.forEach(b => b.disabled = true);
-      statusDiv.textContent = 'Traitement en cours...';
+    <div id="status"></div>
 
-      try {
-        const res = await fetch(WORKER_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...sessionCreds, ...payload })
-        });
-        if (!res.ok) {
-          const msg = await res.text();
-          throw new Error(msg || `Erreur serveur (${res.status})`);
+    <script>
+      const WORKER_URL = "https://json-db-relay.yves29-legendre.workers.dev";
+
+      const loginCard = document.getElementById("loginCard");
+      const appArea = document.getElementById("appArea");
+      const orgControls = document.getElementById("orgControls");
+      const statusDiv = document.getElementById("status");
+      const sortiesList = document.getElementById("sortiesList");
+      const editForm = document.getElementById("editForm");
+
+      // Pré-remplissage automatique de l'identifiant depuis le paramètre ?id=... de l'URL
+      (function prefillLoginFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const urlId = params.get("id");
+        if (urlId) {
+          const loginIdInput = document.getElementById("loginId");
+          const loginPinInput = document.getElementById("loginPin");
+          loginIdInput.value = urlId.trim();
+          // Place le curseur directement sur le champ Code PIN
+          loginPinInput.focus();
         }
-        const data = await res.json();
-        statusDiv.textContent = '';
-        return data;
-      } catch (err) {
-        statusDiv.textContent = `Erreur : ${err.message}`;
-        throw err;
-      } finally {
-        buttons.forEach(b => b.disabled = false);
-      }
-    }
+      })();
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      sessionCreds = {
-        identifiant: document.getElementById('loginId').value.trim(),
-        pin: document.getElementById('loginPin').value.trim()
-      };
+      let sessionCreds = null;
+      let currentUser = null;
+      let availableMoyens = [];
+      let cachedRecords = [];
+      let cachedInfosTechniques = [];
+      let currentEditParticipantIds = [];
 
-      try {
-        const data = await callApi({ action: 'list' });
-        currentUser = data.user;
-        availableMoyens = data.moyens || [];
-        cachedRecords = data.records || [];
-        cachedInfosTechniques = data.infosTechniques || [];
+      // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
+      function renderCustomSelect({
+        containerId,
+        hiddenInputId,
+        options,
+        placeholder,
+        selectedValue,
+        onChange,
+      }) {
+        const container = document.getElementById(containerId);
+        const hiddenInput = document.getElementById(hiddenInputId);
+        container.textContent = "";
 
-        const isOrg = currentUser.statut === 'organisateur';
-        const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : '';
-        document.getElementById('userName').textContent = `${currentUser.nom}${sigleTxt}`;
-        document.getElementById('userRole').textContent = isOrg ? 'Organisateur' : 'Participant';
-        document.getElementById('userLieuxInfo').textContent =
-          isOrg ? `Lieux autorisés : ${currentUser.lieux.join(', ')}` : '';
+        const currentOpt = options.find((o) => o.value === selectedValue);
+        hiddenInput.value = currentOpt ? currentOpt.value : "";
 
-        orgControls.style.display = isOrg ? 'block' : 'none';
+        const triggerBtn = document.createElement("button");
+        triggerBtn.type = "button";
+        triggerBtn.className = "custom-select-btn";
+        triggerBtn.textContent = currentOpt ? currentOpt.label : placeholder;
 
-        if (isOrg) {
-          initOrganizerForms();
-        }
+        const menu = document.createElement("div");
+        menu.className = "custom-select-menu";
 
-        loginCard.style.display = 'none';
-        appArea.style.display = 'block';
-        renderApp();
-      } catch {
-        sessionCreds = null;
-      }
-    });
-
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      sessionCreds = null;
-      currentUser = null;
-      cachedRecords = [];
-      cachedInfosTechniques = [];
-      currentEditParticipantIds = [];
-      document.getElementById('loginForm').reset();
-      appArea.style.display = 'none';
-      loginCard.style.display = 'block';
-      statusDiv.textContent = 'Déconnecté.';
-    });
-
-    function initOrganizerForms() {
-      const addDateInput = document.getElementById('addDate');
-      addDateInput.min = getTodayLocalStr();
-
-      const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
-      const defaultLieu = lieuxOptions.length ? lieuxOptions[0].value : '';
-
-      renderCustomSelect({
-        containerId: 'addLieuPicker',
-        hiddenInputId: 'addLieu',
-        options: lieuxOptions,
-        placeholder: '-- Sélectionnez un lieu --',
-        selectedValue: defaultLieu,
-        onChange: updatePreviews
-      });
-
-      renderCustomSelect({
-        containerId: 'editLieuPicker',
-        hiddenInputId: 'editLieu',
-        options: lieuxOptions,
-        placeholder: '-- Sélectionnez un lieu --',
-        selectedValue: defaultLieu,
-        onChange: updatePreviews
-      });
-
-      ['addMoyensGroup', 'editMoyensGroup'].forEach(groupId => {
-        const container = document.getElementById(groupId);
-        container.textContent = '';
-        availableMoyens.forEach(m => {
-          const lbl = document.createElement('label');
-          lbl.className = 'checkbox-item';
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.value = m.abreviation;
-          cb.addEventListener('change', updatePreviews);
-          lbl.appendChild(cb);
-          lbl.appendChild(document.createTextNode(`${m.moyenName} (${m.abreviation})`));
-          container.appendChild(lbl);
-        });
-      });
-
-      ['addDate', 'addStart', 'addEnd', 'editStart', 'editEnd'].forEach(id => {
-        document.getElementById(id).addEventListener('input', updatePreviews);
-      });
-      updatePreviews();
-    }
-
-    function getCheckedValues(groupId) {
-      return Array.from(document.querySelectorAll(`#${groupId} input:checked`)).map(cb => cb.value);
-    }
-
-    function updatePreviews() {
-      const editDateInput = document.getElementById('editDate');
-      const lockedEditDate = editDateInput.dataset.lockedDate || editDateInput.value;
-      if (lockedEditDate && editDateInput.value !== lockedEditDate) {
-        editDateInput.value = lockedEditDate;
-      }
-
-      document.getElementById('addPreview').textContent = formatNomSortiePreview(
-        document.getElementById('addDate').value,
-        document.getElementById('addStart').value,
-        document.getElementById('addEnd').value,
-        document.getElementById('addLieu').value,
-        getCheckedValues('addMoyensGroup')
-      );
-      document.getElementById('editPreview').textContent = formatNomSortiePreview(
-        lockedEditDate,
-        document.getElementById('editStart').value,
-        document.getElementById('editEnd').value,
-        document.getElementById('editLieu').value,
-        getCheckedValues('editMoyensGroup')
-      );
-    }
-
-    function renderApp() {
-      renderSortiesList(cachedRecords);
-      renderInfosTechniques(cachedInfosTechniques);
-      if (currentUser?.statut === 'organisateur') {
-        populateOrganizerPickers(cachedRecords);
-      }
-    }
-
-    function formatFrDate(dateStr) {
-      if (!dateStr) return '';
-      const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      return m ? `${m[3]}/${m[2]}/${m[1]}` : String(dateStr);
-    }
-
-    function renderInfosTechniques(infosList) {
-      const container = document.getElementById('infosTechList');
-      container.textContent = '';
-
-      const items = (infosList && infosList.length)
-        ? infosList
-        : availableMoyens.map(m => ({
-            moyenName: m.moyenName,
-            abreviation: m.abreviation,
-            date: null,
-            texte: ''
-          }));
-
-      if (!items.length) {
-        const li = document.createElement('li');
-        li.className = 'info-tech-item';
-        li.textContent = 'Aucun moyen commun déclaré.';
-        container.appendChild(li);
-        return;
-      }
-
-      const fragment = document.createDocumentFragment();
-      items.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'info-tech-item';
-
-        const header = document.createElement('div');
-        header.className = 'info-tech-header';
-
-        const titleSpan = document.createElement('span');
-        titleSpan.textContent = `${item.moyenName} (${item.abreviation})`;
-        header.appendChild(titleSpan);
-
-        const dateSpan = document.createElement('span');
-        dateSpan.className = 'info-tech-date';
-        dateSpan.textContent = item.date
-          ? `Mise à jour le ${formatFrDate(item.date)}`
-          : 'Aucune mise à jour';
-        header.appendChild(dateSpan);
-
-        const body = document.createElement('p');
-        body.className = 'info-tech-body';
-        body.textContent = item.texte || 'Aucune information technique enregistrée.';
-
-        li.appendChild(header);
-        li.appendChild(body);
-        fragment.appendChild(li);
-      });
-
-      container.appendChild(fragment);
-    }
-
-    function renderSortiesList(records) {
-      const isPart = currentUser.statut === 'participant';
-      sortiesList.textContent = '';
-
-      if (!records.length) {
-        const li = document.createElement('li');
-        li.className = 'sortie-item';
-        li.textContent = 'Aucune sortie programmée.';
-        sortiesList.appendChild(li);
-        return;
-      }
-
-      const fragment = document.createDocumentFragment();
-      records.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'sortie-item';
-
-        if (item.canEdit) {
-          li.classList.add('org-lieu');
-        }
-
-        const line1 = document.createElement('div');
-        line1.className = 'sortie-line1';
-        line1.textContent = `- ${item.nomSortie}`;
-        li.appendChild(line1);
-
-        const inscritsTxt = formatParticipantsList(item.participantNames);
-        const fullComment = String(item.commentaire || '').trim();
-        const shortComment = formatShortComment(fullComment);
-        const isTruncated = fullComment.length > 15;
-
-        const line2 = document.createElement('div');
-        line2.className = 'sortie-line2';
-
-        let isExpanded = false;
-        const updateLine2Text = () => {
-          const displayedComment = isExpanded ? fullComment : shortComment;
-          const commentSuffix = displayedComment ? `   - ${displayedComment}` : '';
-          line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
-        };
-
-        updateLine2Text();
-        li.appendChild(line2);
-
-        if (isTruncated) {
-          li.classList.add('expandable');
-          li.addEventListener('click', (e) => {
-            if (e.target.closest('button')) return;
-            isExpanded = !isExpanded;
-            li.classList.toggle('expanded', isExpanded);
-            updateLine2Text();
-          });
-        }
-
-        if (isPart) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `btn-sm ${item.estInscrit ? 'btn-del' : 'btn-add'}`;
-          btn.textContent = item.estInscrit ? 'Me désinscrire' : "M'inscrire";
-          btn.addEventListener('click', async (e) => {
+        options.forEach((opt) => {
+          const item = document.createElement("div");
+          item.className =
+            "custom-select-option" +
+            (opt.value === hiddenInput.value ? " selected" : "");
+          item.textContent = opt.label;
+          item.addEventListener("click", (e) => {
             e.stopPropagation();
-            const data = await callApi({ action: 'toggle_inscription', id: item.id });
-            cachedRecords = data.records || [];
-            renderApp();
-            statusDiv.textContent = item.estInscrit
-              ? 'Désinscription enregistrée.'
-              : 'Inscription confirmée !';
+            hiddenInput.value = opt.value;
+            triggerBtn.textContent = opt.label;
+            menu
+              .querySelectorAll(".custom-select-option")
+              .forEach((el) => el.classList.remove("selected"));
+            item.classList.add("selected");
+            menu.classList.remove("open");
+            if (onChange) onChange(opt.value);
           });
-          li.appendChild(btn);
-        }
-
-        fragment.appendChild(li);
-      });
-
-      sortiesList.appendChild(fragment);
-    }
-
-    document.querySelectorAll('.toolbar button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.dataset.target;
-        if (targetId === 'panelAdd') {
-          document.getElementById('addDate').min = getTodayLocalStr();
-        }
-        document.querySelectorAll('.panel').forEach(p => {
-          if (p.id === targetId) p.classList.toggle('active');
-          else p.classList.remove('active');
+          menu.appendChild(item);
         });
-        statusDiv.textContent = '';
-      });
-    });
 
-    function populateOrganizerPickers(records) {
-      const editableOptions = records
-        .filter(r => r.canEdit)
-        .map(r => ({ value: r.id, label: r.nomSortie }));
+        triggerBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = menu.classList.contains("open");
+          document
+            .querySelectorAll(".custom-select-menu.open")
+            .forEach((m) => m.classList.remove("open"));
+          if (!isOpen) menu.classList.add("open");
+        });
 
-      renderCustomSelect({
-        containerId: 'editSelectPicker',
-        hiddenInputId: 'editSelect',
-        options: editableOptions,
-        placeholder: editableOptions.length ? '-- Sélectionnez une sortie --' : '-- Aucune sortie modifiable --',
-        selectedValue: '',
-        onChange: handleEditSelection
-      });
+        container.appendChild(triggerBtn);
+        container.appendChild(menu);
+      }
 
-      renderCustomSelect({
-        containerId: 'deleteSelectPicker',
-        hiddenInputId: 'deleteSelect',
-        options: editableOptions,
-        placeholder: editableOptions.length ? '-- Sélectionnez une sortie --' : '-- Aucune sortie supprimable --',
-        selectedValue: '',
-        onChange: handleDeleteSelection
+      document.addEventListener("click", () => {
+        document
+          .querySelectorAll(".custom-select-menu.open")
+          .forEach((m) => m.classList.remove("open"));
       });
 
-      editForm.style.display = 'none';
-      document.getElementById('deleteParticipantsBox').style.display = 'none';
-    }
+      function toIsoWithOffset(dateStr, timeStr) {
+        const localDate = new Date(`${dateStr}T${timeStr}:00`);
+        const tzOffsetMin = -localDate.getTimezoneOffset();
+        const sign = tzOffsetMin >= 0 ? "+" : "-";
+        const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+        return `${dateStr}T${timeStr}:00${sign}${pad(tzOffsetMin / 60)}:${pad(tzOffsetMin % 60)}`;
+      }
 
-    function handleEditSelection(selectedId) {
-      const selected = cachedRecords.find(r => r.id === selectedId);
-      if (!selected) {
-        editForm.style.display = 'none';
+      function splitIsoToLocal(isoStr) {
+        const d = new Date(isoStr);
+        const pad = (n) => String(n).padStart(2, "0");
+        return {
+          date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+          time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        };
+      }
+
+      function getTodayLocalStr() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      }
+
+      function formatShortComment(comment) {
+        const clean = String(comment || "").trim();
+        if (!clean) return "";
+        if (clean.length <= 15) return clean;
+        return clean.slice(0, 12) + "...";
+      }
+
+      function formatParticipantsList(names) {
+        return names && names.length ? names.join(" / ") : "Aucun inscrit";
+      }
+
+      function formatNomSortiePreview(
+        dateStr,
+        startStr,
+        endStr,
+        lieu,
+        moyensArr,
+      ) {
+        if (!dateStr || !startStr || !endStr || !lieu || !moyensArr.length) {
+          return "Aperçu nom de sortie : (complétez date, heures, lieu et moyens)";
+        }
+        const d = new Date(`${dateStr}T${startStr}:00`);
+        const jours = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+        const pad = (n) => String(n).padStart(2, "0");
+        const datePart = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${String(d.getFullYear()).slice(-2)}`;
+        return `Aperçu : ${jours[d.getDay()]} ${datePart} / ${startStr} - ${endStr} / ${lieu} ${moyensArr.join("&")}`;
+      }
+
+      async function callApi(payload) {
+        const buttons = document.querySelectorAll("button");
+        buttons.forEach((b) => (b.disabled = true));
+        statusDiv.textContent = "Traitement en cours...";
+
+        try {
+          const res = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...sessionCreds, ...payload }),
+          });
+          if (!res.ok) {
+            const msg = await res.text();
+            throw new Error(msg || `Erreur serveur (${res.status})`);
+          }
+          const data = await res.json();
+          statusDiv.textContent = "";
+          return data;
+        } catch (err) {
+          statusDiv.textContent = `Erreur : ${err.message}`;
+          throw err;
+        } finally {
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      }
+
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          sessionCreds = {
+            identifiant: document.getElementById("loginId").value.trim(),
+            pin: document.getElementById("loginPin").value.trim(),
+          };
+
+          try {
+            const data = await callApi({ action: "list" });
+            currentUser = data.user;
+            availableMoyens = data.moyens || [];
+            cachedRecords = data.records || [];
+            cachedInfosTechniques = data.infosTechniques || [];
+
+            const isOrg = currentUser.statut === "organisateur";
+            const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : "";
+            document.getElementById("userName").textContent =
+              `${currentUser.nom}${sigleTxt}`;
+            document.getElementById("userRole").textContent = isOrg
+              ? "Organisateur"
+              : "Participant";
+            document.getElementById("userLieuxInfo").textContent = isOrg
+              ? `Lieux autorisés : ${currentUser.lieux.join(", ")}`
+              : "";
+
+            orgControls.style.display = isOrg ? "block" : "none";
+
+            if (isOrg) {
+              initOrganizerForms();
+            }
+
+            loginCard.style.display = "none";
+            appArea.style.display = "block";
+            renderApp();
+          } catch {
+            sessionCreds = null;
+          }
+        });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        sessionCreds = null;
+        currentUser = null;
+        cachedRecords = [];
+        cachedInfosTechniques = [];
         currentEditParticipantIds = [];
-        return;
-      }
-      const startParts = splitIsoToLocal(selected.debut);
-      const endParts = splitIsoToLocal(selected.fin);
-
-      const editDateInput = document.getElementById('editDate');
-      document.getElementById('editId').value = selected.id;
-      editDateInput.value = startParts.date;
-      editDateInput.dataset.lockedDate = startParts.date;
-      document.getElementById('editStart').value = startParts.time;
-      document.getElementById('editEnd').value = endParts.time;
-      document.getElementById('editComment').value = selected.commentaire || '';
-
-      currentEditParticipantIds = selected.participantIds || [];
-      document.getElementById('editParticipantsDisplay').textContent = formatParticipantsList(selected.participantNames);
-
-      const lieuxOptions = currentUser.lieux.map(l => ({ value: l, label: l }));
-      renderCustomSelect({
-        containerId: 'editLieuPicker',
-        hiddenInputId: 'editLieu',
-        options: lieuxOptions,
-        placeholder: '-- Sélectionnez un lieu --',
-        selectedValue: selected.lieu,
-        onChange: updatePreviews
+        document.getElementById("loginForm").reset();
+        appArea.style.display = "none";
+        loginCard.style.display = "block";
+        statusDiv.textContent = "Déconnecté.";
       });
 
-      document.querySelectorAll('#editMoyensGroup input').forEach(cb => {
-        cb.checked = selected.moyensUtilises.includes(cb.value);
+      function initOrganizerForms() {
+        const addDateInput = document.getElementById("addDate");
+        addDateInput.min = getTodayLocalStr();
+
+        const lieuxOptions = currentUser.lieux.map((l) => ({
+          value: l,
+          label: l,
+        }));
+        const defaultLieu = lieuxOptions.length ? lieuxOptions[0].value : "";
+
+        renderCustomSelect({
+          containerId: "addLieuPicker",
+          hiddenInputId: "addLieu",
+          options: lieuxOptions,
+          placeholder: "-- Sélectionnez un lieu --",
+          selectedValue: defaultLieu,
+          onChange: updatePreviews,
+        });
+
+        renderCustomSelect({
+          containerId: "editLieuPicker",
+          hiddenInputId: "editLieu",
+          options: lieuxOptions,
+          placeholder: "-- Sélectionnez un lieu --",
+          selectedValue: defaultLieu,
+          onChange: updatePreviews,
+        });
+
+        ["addMoyensGroup", "editMoyensGroup"].forEach((groupId) => {
+          const container = document.getElementById(groupId);
+          container.textContent = "";
+          availableMoyens.forEach((m) => {
+            const lbl = document.createElement("label");
+            lbl.className = "checkbox-item";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = m.abreviation;
+            cb.addEventListener("change", updatePreviews);
+            lbl.appendChild(cb);
+            lbl.appendChild(
+              document.createTextNode(`${m.moyenName} (${m.abreviation})`),
+            );
+            container.appendChild(lbl);
+          });
+        });
+
+        ["addDate", "addStart", "addEnd", "editStart", "editEnd"].forEach(
+          (id) => {
+            document
+              .getElementById(id)
+              .addEventListener("input", updatePreviews);
+          },
+        );
+        updatePreviews();
+      }
+
+      function getCheckedValues(groupId) {
+        return Array.from(
+          document.querySelectorAll(`#${groupId} input:checked`),
+        ).map((cb) => cb.value);
+      }
+
+      function updatePreviews() {
+        const editDateInput = document.getElementById("editDate");
+        const lockedEditDate =
+          editDateInput.dataset.lockedDate || editDateInput.value;
+        if (lockedEditDate && editDateInput.value !== lockedEditDate) {
+          editDateInput.value = lockedEditDate;
+        }
+
+        document.getElementById("addPreview").textContent =
+          formatNomSortiePreview(
+            document.getElementById("addDate").value,
+            document.getElementById("addStart").value,
+            document.getElementById("addEnd").value,
+            document.getElementById("addLieu").value,
+            getCheckedValues("addMoyensGroup"),
+          );
+        document.getElementById("editPreview").textContent =
+          formatNomSortiePreview(
+            lockedEditDate,
+            document.getElementById("editStart").value,
+            document.getElementById("editEnd").value,
+            document.getElementById("editLieu").value,
+            getCheckedValues("editMoyensGroup"),
+          );
+      }
+
+      function renderApp() {
+        renderSortiesList(cachedRecords);
+        renderInfosTechniques(cachedInfosTechniques);
+        if (currentUser?.statut === "organisateur") {
+          populateOrganizerPickers(cachedRecords);
+        }
+      }
+
+      function formatFrDate(dateStr) {
+        if (!dateStr) return "";
+        const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : String(dateStr);
+      }
+
+      function renderInfosTechniques(infosList) {
+        const container = document.getElementById("infosTechList");
+        container.textContent = "";
+
+        const items =
+          infosList && infosList.length
+            ? infosList
+            : availableMoyens.map((m) => ({
+                moyenName: m.moyenName,
+                abreviation: m.abreviation,
+                date: null,
+                texte: "",
+              }));
+
+        if (!items.length) {
+          const li = document.createElement("li");
+          li.className = "info-tech-item";
+          li.textContent = "Aucun moyen commun déclaré.";
+          container.appendChild(li);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "info-tech-item";
+
+          const header = document.createElement("div");
+          header.className = "info-tech-header";
+
+          const titleSpan = document.createElement("span");
+          titleSpan.textContent = `${item.moyenName} (${item.abreviation})`;
+          header.appendChild(titleSpan);
+
+          const dateSpan = document.createElement("span");
+          dateSpan.className = "info-tech-date";
+          dateSpan.textContent = item.date
+            ? `Mise à jour le ${formatFrDate(item.date)}`
+            : "Aucune mise à jour";
+          header.appendChild(dateSpan);
+
+          const body = document.createElement("p");
+          body.className = "info-tech-body";
+          body.textContent =
+            item.texte || "Aucune information technique enregistrée.";
+
+          li.appendChild(header);
+          li.appendChild(body);
+          fragment.appendChild(li);
+        });
+
+        container.appendChild(fragment);
+      }
+
+      function renderSortiesList(records) {
+        const isPart = currentUser.statut === "participant";
+        sortiesList.textContent = "";
+
+        if (!records.length) {
+          const li = document.createElement("li");
+          li.className = "sortie-item";
+          li.textContent = "Aucune sortie programmée.";
+          sortiesList.appendChild(li);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        records.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "sortie-item";
+
+          if (item.canEdit) {
+            li.classList.add("org-lieu");
+          }
+
+          const line1 = document.createElement("div");
+          line1.className = "sortie-line1";
+          line1.textContent = `- ${item.nomSortie}`;
+          li.appendChild(line1);
+
+          const inscritsTxt = formatParticipantsList(item.participantNames);
+          const fullComment = String(item.commentaire || "").trim();
+          const shortComment = formatShortComment(fullComment);
+          const isTruncated = fullComment.length > 15;
+
+          const line2 = document.createElement("div");
+          line2.className = "sortie-line2";
+
+          let isExpanded = false;
+          const updateLine2Text = () => {
+            const displayedComment = isExpanded ? fullComment : shortComment;
+            const commentSuffix = displayedComment
+              ? `   - ${displayedComment}`
+              : "";
+            line2.textContent = `>  ${inscritsTxt}${commentSuffix}`;
+          };
+
+          updateLine2Text();
+          li.appendChild(line2);
+
+          if (isTruncated) {
+            li.classList.add("expandable");
+            li.addEventListener("click", (e) => {
+              if (e.target.closest("button")) return;
+              isExpanded = !isExpanded;
+              li.classList.toggle("expanded", isExpanded);
+              updateLine2Text();
+            });
+          }
+
+          if (isPart) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `btn-sm ${item.estInscrit ? "btn-del" : "btn-add"}`;
+            btn.textContent = item.estInscrit ? "Me désinscrire" : "M'inscrire";
+            btn.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              const data = await callApi({
+                action: "toggle_inscription",
+                id: item.id,
+              });
+              cachedRecords = data.records || [];
+              renderApp();
+              statusDiv.textContent = item.estInscrit
+                ? "Désinscription enregistrée."
+                : "Inscription confirmée !";
+            });
+            li.appendChild(btn);
+          }
+
+          fragment.appendChild(li);
+        });
+
+        sortiesList.appendChild(fragment);
+      }
+
+      document.querySelectorAll(".toolbar button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.target;
+          if (targetId === "panelAdd") {
+            document.getElementById("addDate").min = getTodayLocalStr();
+          }
+          document.querySelectorAll(".panel").forEach((p) => {
+            if (p.id === targetId) p.classList.toggle("active");
+            else p.classList.remove("active");
+          });
+          statusDiv.textContent = "";
+        });
       });
 
-      updatePreviews();
-      editForm.style.display = 'block';
-    }
+      function populateOrganizerPickers(records) {
+        const editableOptions = records
+          .filter((r) => r.canEdit)
+          .map((r) => ({ value: r.id, label: r.nomSortie }));
 
-    function handleDeleteSelection(selectedId) {
-      const box = document.getElementById('deleteParticipantsBox');
-      const display = document.getElementById('deleteParticipantsDisplay');
-      const selected = cachedRecords.find(r => r.id === selectedId);
+        renderCustomSelect({
+          containerId: "editSelectPicker",
+          hiddenInputId: "editSelect",
+          options: editableOptions,
+          placeholder: editableOptions.length
+            ? "-- Sélectionnez une sortie --"
+            : "-- Aucune sortie modifiable --",
+          selectedValue: "",
+          onChange: handleEditSelection,
+        });
 
-      if (!selected) {
-        box.style.display = 'none';
-        display.textContent = '';
-        return;
+        renderCustomSelect({
+          containerId: "deleteSelectPicker",
+          hiddenInputId: "deleteSelect",
+          options: editableOptions,
+          placeholder: editableOptions.length
+            ? "-- Sélectionnez une sortie --"
+            : "-- Aucune sortie supprimable --",
+          selectedValue: "",
+          onChange: handleDeleteSelection,
+        });
+
+        editForm.style.display = "none";
+        document.getElementById("deleteParticipantsBox").style.display = "none";
       }
 
-      display.textContent = formatParticipantsList(selected.participantNames);
-      box.style.display = 'block';
-    }
+      function handleEditSelection(selectedId) {
+        const selected = cachedRecords.find((r) => r.id === selectedId);
+        if (!selected) {
+          editForm.style.display = "none";
+          currentEditParticipantIds = [];
+          return;
+        }
+        const startParts = splitIsoToLocal(selected.debut);
+        const endParts = splitIsoToLocal(selected.fin);
 
-    document.getElementById('addForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const dateStr = document.getElementById('addDate').value;
-      const startStr = document.getElementById('addStart').value;
-      const endStr = document.getElementById('addEnd').value;
-      const lieuVal = document.getElementById('addLieu').value;
-      const moyens = getCheckedValues('addMoyensGroup');
-      const todayStr = getTodayLocalStr();
+        const editDateInput = document.getElementById("editDate");
+        document.getElementById("editId").value = selected.id;
+        editDateInput.value = startParts.date;
+        editDateInput.dataset.lockedDate = startParts.date;
+        document.getElementById("editStart").value = startParts.time;
+        document.getElementById("editEnd").value = endParts.time;
+        document.getElementById("editComment").value =
+          selected.commentaire || "";
 
-      if (!dateStr || dateStr < todayStr) {
-        statusDiv.textContent = 'Erreur : La date de la sortie ne peut pas être antérieure à aujourd’hui.';
-        return;
-      }
-      if (!lieuVal) {
-        statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
-        return;
-      }
-      if (endStr <= startStr) {
-        statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
-        return;
-      }
-      if (!moyens.length) {
-        statusDiv.textContent = 'Erreur : Cochez au moins un moyen commun.';
-        return;
+        currentEditParticipantIds = selected.participantIds || [];
+        document.getElementById("editParticipantsDisplay").textContent =
+          formatParticipantsList(selected.participantNames);
+
+        const lieuxOptions = currentUser.lieux.map((l) => ({
+          value: l,
+          label: l,
+        }));
+        renderCustomSelect({
+          containerId: "editLieuPicker",
+          hiddenInputId: "editLieu",
+          options: lieuxOptions,
+          placeholder: "-- Sélectionnez un lieu --",
+          selectedValue: selected.lieu,
+          onChange: updatePreviews,
+        });
+
+        document.querySelectorAll("#editMoyensGroup input").forEach((cb) => {
+          cb.checked = selected.moyensUtilises.includes(cb.value);
+        });
+
+        updatePreviews();
+        editForm.style.display = "block";
       }
 
-      const data = await callApi({
-        action: 'create',
-        debut: toIsoWithOffset(dateStr, startStr),
-        fin: toIsoWithOffset(dateStr, endStr),
-        lieu: lieuVal,
-        moyensUtilises: moyens,
-        commentaire: document.getElementById('addComment').value.trim(),
-        participantIds: []
+      function handleDeleteSelection(selectedId) {
+        const box = document.getElementById("deleteParticipantsBox");
+        const display = document.getElementById("deleteParticipantsDisplay");
+        const selected = cachedRecords.find((r) => r.id === selectedId);
+
+        if (!selected) {
+          box.style.display = "none";
+          display.textContent = "";
+          return;
+        }
+
+        display.textContent = formatParticipantsList(selected.participantNames);
+        box.style.display = "block";
+      }
+
+      document
+        .getElementById("addForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const dateStr = document.getElementById("addDate").value;
+          const startStr = document.getElementById("addStart").value;
+          const endStr = document.getElementById("addEnd").value;
+          const lieuVal = document.getElementById("addLieu").value;
+          const moyens = getCheckedValues("addMoyensGroup");
+          const todayStr = getTodayLocalStr();
+
+          if (!dateStr || dateStr < todayStr) {
+            statusDiv.textContent =
+              "Erreur : La date de la sortie ne peut pas être antérieure à aujourd’hui.";
+            return;
+          }
+          if (!lieuVal) {
+            statusDiv.textContent = "Erreur : Sélectionnez un lieu.";
+            return;
+          }
+          if (endStr <= startStr) {
+            statusDiv.textContent =
+              "Erreur : L’heure de fin doit être postérieure à l’heure de début.";
+            return;
+          }
+          if (!moyens.length) {
+            statusDiv.textContent = "Erreur : Cochez au moins un moyen commun.";
+            return;
+          }
+
+          const data = await callApi({
+            action: "create",
+            debut: toIsoWithOffset(dateStr, startStr),
+            fin: toIsoWithOffset(dateStr, endStr),
+            lieu: lieuVal,
+            moyensUtilises: moyens,
+            commentaire: document.getElementById("addComment").value.trim(),
+            participantIds: [],
+          });
+
+          cachedRecords = data.records || [];
+          renderApp();
+          e.target.reset();
+          initOrganizerForms();
+          document
+            .querySelectorAll(".panel")
+            .forEach((p) => p.classList.remove("active"));
+          statusDiv.textContent = "Sortie créée et invitations envoyées.";
+        });
+
+      editForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editDateInput = document.getElementById("editDate");
+        const dateStr = editDateInput.dataset.lockedDate || editDateInput.value;
+        const startStr = document.getElementById("editStart").value;
+        const endStr = document.getElementById("editEnd").value;
+        const lieuVal = document.getElementById("editLieu").value;
+        const moyens = getCheckedValues("editMoyensGroup");
+
+        if (!dateStr) {
+          statusDiv.textContent = "Erreur : Date d’origine introuvable.";
+          return;
+        }
+        if (!lieuVal) {
+          statusDiv.textContent = "Erreur : Sélectionnez un lieu.";
+          return;
+        }
+        if (endStr <= startStr) {
+          statusDiv.textContent =
+            "Erreur : L’heure de fin doit être postérieure à l’heure de début.";
+          return;
+        }
+        if (!moyens.length) {
+          statusDiv.textContent = "Erreur : Cochez au moins un moyen commun.";
+          return;
+        }
+
+        const data = await callApi({
+          action: "update",
+          id: document.getElementById("editId").value,
+          debut: toIsoWithOffset(dateStr, startStr),
+          fin: toIsoWithOffset(dateStr, endStr),
+          lieu: lieuVal,
+          moyensUtilises: moyens,
+          commentaire: document.getElementById("editComment").value.trim(),
+          participantIds: currentEditParticipantIds,
+        });
+
+        cachedRecords = data.records || [];
+        renderApp();
+        document
+          .querySelectorAll(".panel")
+          .forEach((p) => p.classList.remove("active"));
+        statusDiv.textContent = "Sortie et invitations mises à jour.";
       });
 
-      cachedRecords = data.records || [];
-      renderApp();
-      e.target.reset();
-      initOrganizerForms();
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie créée et invitations envoyées.';
-    });
+      document
+        .getElementById("deleteForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const targetId = document.getElementById("deleteSelect").value;
+          if (!targetId) {
+            statusDiv.textContent =
+              "Erreur : Sélectionnez une sortie à supprimer.";
+            return;
+          }
+          if (
+            !confirm(
+              "Supprimer définitivement cette sortie et annuler les invitations ?",
+            )
+          )
+            return;
 
-    editForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const editDateInput = document.getElementById('editDate');
-      const dateStr = editDateInput.dataset.lockedDate || editDateInput.value;
-      const startStr = document.getElementById('editStart').value;
-      const endStr = document.getElementById('editEnd').value;
-      const lieuVal = document.getElementById('editLieu').value;
-      const moyens = getCheckedValues('editMoyensGroup');
+          const data = await callApi({ action: "delete", id: targetId });
+          cachedRecords = data.records || [];
+          renderApp();
+          document
+            .querySelectorAll(".panel")
+            .forEach((p) => p.classList.remove("active"));
+          statusDiv.textContent = "Sortie supprimée et invitations annulées.";
+        });
 
-      if (!dateStr) {
-        statusDiv.textContent = 'Erreur : Date d’origine introuvable.';
-        return;
-      }
-      if (!lieuVal) {
-        statusDiv.textContent = 'Erreur : Sélectionnez un lieu.';
-        return;
-      }
-      if (endStr <= startStr) {
-        statusDiv.textContent = 'Erreur : L’heure de fin doit être postérieure à l’heure de début.';
-        return;
-      }
-      if (!moyens.length) {
-        statusDiv.textContent = 'Erreur : Cochez au moins un moyen commun.';
-        return;
-      }
-
-      const data = await callApi({
-        action: 'update',
-        id: document.getElementById('editId').value,
-        debut: toIsoWithOffset(dateStr, startStr),
-        fin: toIsoWithOffset(dateStr, endStr),
-        lieu: lieuVal,
-        moyensUtilises: moyens,
-        commentaire: document.getElementById('editComment').value.trim(),
-        participantIds: currentEditParticipantIds
-      });
-
-      cachedRecords = data.records || [];
-      renderApp();
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie et invitations mises à jour.';
-    });
-
-    document.getElementById('deleteForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const targetId = document.getElementById('deleteSelect').value;
-      if (!targetId) {
-        statusDiv.textContent = 'Erreur : Sélectionnez une sortie à supprimer.';
-        return;
-      }
-      if (!confirm('Supprimer définitivement cette sortie et annuler les invitations ?')) return;
-
-      const data = await callApi({ action: 'delete', id: targetId });
-      cachedRecords = data.records || [];
-      renderApp();
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      statusDiv.textContent = 'Sortie supprimée et invitations annulées.';
-    });
-
-    document.getElementById('refreshBtn').addEventListener('click', async () => {
-      const data = await callApi({ action: 'list' });
-      availableMoyens = data.moyens || availableMoyens;
-      cachedRecords = data.records || [];
-      cachedInfosTechniques = data.infosTechniques || [];
-      renderApp();
-      statusDiv.textContent = 'Liste actualisée.';
-    });
-  </script>
-</body>
+      document
+        .getElementById("refreshBtn")
+        .addEventListener("click", async () => {
+          const data = await callApi({ action: "list" });
+          availableMoyens = data.moyens || availableMoyens;
+          cachedRecords = data.records || [];
+          cachedInfosTechniques = data.infosTechniques || [];
+          renderApp();
+          statusDiv.textContent = "Liste actualisée.";
+        });
+    </script>
+  </body>
 </html>
