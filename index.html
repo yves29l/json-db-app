@@ -363,6 +363,63 @@
         white-space: pre-line;
         word-break: break-word;
       }
+
+/* Section Dernière sortie du carnet de bord */
+    .carnets-list { list-style: none; padding: 0; margin: 0.6rem 0 1.25rem; }
+    .carnet-item {
+      padding: 0.7rem 0.85rem;
+      border: 1px solid #d1d5db;
+      border-left: 4px solid #16a34a;
+      border-radius: 6px;
+      background: #ffffff;
+      margin-bottom: 0.65rem;
+      font-size: 0.84rem;
+      color: #1f2937;
+    }
+    .carnet-moyen-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #111827;
+      margin-bottom: 0.25rem;
+    }
+    .carnet-empty {
+      padding-left: 1rem;
+      color: #6b7280;
+      font-style: italic;
+    }
+    .carnet-sortie-line1 {
+      font-weight: 600;
+      color: #111827;
+      word-break: break-word;
+    }
+    .carnet-sortie-line2 {
+      padding-left: 1rem;
+      margin-top: 0.15rem;
+      color: #374151;
+      word-break: break-word;
+    }
+    .carnet-renseignements-title {
+      font-weight: 700;
+      margin-top: 0.55rem;
+      margin-bottom: 0.2rem;
+      color: #111827;
+    }
+    .carnet-details {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .carnet-details li {
+      margin-top: 0.2rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .carnet-subvalue {
+      padding-left: 1rem;
+      color: #374151;
+      white-space: pre-line;
+      word-break: break-word;
+    }
     </style>
   </head>
   <body>
@@ -556,6 +613,9 @@
 
       <h2>Informations techniques des moyens communs :</h2>
       <ul id="infosTechList" class="infos-tech-list"></ul>
+
+      <h2>Dernière sortie du carnet de bord :</h2>
+      <ul id="carnetsLastList" class="carnets-list"></ul>
     </div>
 
     <div id="status"></div>
@@ -588,6 +648,7 @@
       let availableMoyens = [];
       let cachedRecords = [];
       let cachedInfosTechniques = [];
+      let cachedDernieresSortiesCarnets = [];
       let currentEditParticipantIds = [];
 
       // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
@@ -745,6 +806,7 @@
             availableMoyens = data.moyens || [];
             cachedRecords = data.records || [];
             cachedInfosTechniques = data.infosTechniques || [];
+            cachedDernieresSortiesCarnets = data.dernieresSortiesCarnets || [];
 
             const isOrg = currentUser.statut === "organisateur";
             const sigleTxt = currentUser.sigle ? ` [${currentUser.sigle}]` : "";
@@ -776,6 +838,7 @@
         currentUser = null;
         cachedRecords = [];
         cachedInfosTechniques = [];
+        cachedDernieresSortiesCarnets = [];
         currentEditParticipantIds = [];
         document.getElementById("loginForm").reset();
         appArea.style.display = "none";
@@ -874,10 +937,12 @@
       function renderApp() {
         renderSortiesList(cachedRecords);
         renderInfosTechniques(cachedInfosTechniques);
+        renderDernieresSortiesCarnets(cachedDernieresSortiesCarnets);
         if (currentUser?.statut === "organisateur") {
           populateOrganizerPickers(cachedRecords);
         }
       }
+
 
       function formatFrDate(dateStr) {
         if (!dateStr) return "";
@@ -938,6 +1003,98 @@
 
         container.appendChild(fragment);
       }
+
+    function renderDernieresSortiesCarnets(carnetsList) {
+      const container = document.getElementById('carnetsLastList');
+      container.textContent = '';
+
+      const items = (carnetsList && carnetsList.length)
+        ? carnetsList
+        : availableMoyens.map(m => ({
+            moyenName: m.moyenName,
+            abreviation: m.abreviation,
+            sortie: null
+          }));
+
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'carnet-item';
+        li.textContent = 'Aucun moyen commun déclaré.';
+        container.appendChild(li);
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'carnet-item';
+
+        const title = document.createElement('div');
+        title.className = 'carnet-moyen-title';
+        title.textContent = `${item.moyenName} :`;
+        li.appendChild(title);
+
+        const s = item.sortie;
+        if (!s) {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.className = 'carnet-empty';
+          emptyDiv.textContent = 'Non renseignée';
+          li.appendChild(emptyDiv);
+          fragment.appendChild(li);
+          return;
+        }
+
+        // Ligne 1 : - nom de la sortie
+        const line1 = document.createElement('div');
+        line1.className = 'carnet-sortie-line1';
+        line1.textContent = `- ${s.nomSortie}`;
+        li.appendChild(line1);
+
+        // Ligne 2 : > inscrits - commentaire programmation
+        const line2 = document.createElement('div');
+        line2.className = 'carnet-sortie-line2';
+        const inscritsTxt = formatParticipantsList(s.participantNames);
+        const commentSuffix = s.commentaire ? ` - ${s.commentaire}` : '';
+        line2.textContent = `> ${inscritsTxt}${commentSuffix}`;
+        li.appendChild(line2);
+
+        // Sous-titre Renseignements
+        const rensTitle = document.createElement('div');
+        rensTitle.className = 'carnet-renseignements-title';
+        rensTitle.textContent = 'Renseignements :';
+        li.appendChild(rensTitle);
+
+        const ulDetails = document.createElement('ul');
+        ulDetails.className = 'carnet-details';
+
+        const addInlineDetail = (text) => {
+          const dLi = document.createElement('li');
+          dLi.textContent = text;
+          ulDetails.appendChild(dLi);
+        };
+
+        const addBlockDetail = (label, value) => {
+          const dLi = document.createElement('li');
+          dLi.textContent = label;
+          const valDiv = document.createElement('div');
+          valDiv.className = 'carnet-subvalue';
+          valDiv.textContent = value || 'Non renseigné';
+          dLi.appendChild(valDiv);
+          ulDetails.appendChild(dLi);
+        };
+
+        addInlineDetail(`- Kilométrage au départ : ${s.kmDepart ? s.kmDepart + ' km' : 'Non renseigné'}`);
+        addInlineDetail(`- Kilométrage à l'arrivée : ${s.kmArrivee ? s.kmArrivee + ' km' : 'Non renseigné'}`);
+        addInlineDetail(`- Pilote : ${s.nomPilote || 'Non renseigné'}`);
+        addBlockDetail('- Commentaire général sur la sortie :', s.commentaireGeneral);
+        addBlockDetail('- Événements techniques au départ ou pendant la sortie :', s.commentaireTechnique);
+
+        li.appendChild(ulDetails);
+        fragment.appendChild(li);
+      });
+
+      container.appendChild(fragment);
+    }
 
       function renderSortiesList(records) {
         const isPart = currentUser.statut === "participant";
@@ -1254,6 +1411,7 @@
           availableMoyens = data.moyens || availableMoyens;
           cachedRecords = data.records || [];
           cachedInfosTechniques = data.infosTechniques || [];
+          cachedDernieresSortiesCarnets = data.dernieresSortiesCarnets || [];
           renderApp();
           statusDiv.textContent = "Liste actualisée.";
         });
