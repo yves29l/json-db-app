@@ -645,10 +645,30 @@
 
       <div class="infos-tech-header-bar">
         <h2>Informations techniques des moyens communs :</h2>
-        <button type="button" id="toggleInfoTechBtn" class="btn-edit btn-sm" style="display:none; margin-top:0;">
-          ✎ Mettre à jour
-        </button>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" id="toggleInfoTechBtn" class="btn-edit btn-sm" style="display:none; margin-top:0;">
+            ✎ Mettre à jour
+          </button>
+          <button type="button" id="toggleInfoTechHistoryBtn" class="btn-primary btn-sm" style="display:none; margin-top:0;">
+            🕒 Affichage de l'historique
+          </button>
+        </div>
       </div>
+
+      <!-- Panneau d'historique des informations techniques (réservé aux profils isParticipant = true) -->
+      <div id="panelInfoTechHistory" class="panel card" style="margin-top:0.25rem;">
+        <strong>Historique des informations techniques</strong>
+        <label>Choisir le moyen commun</label>
+        <input type="hidden" id="infoTechHistoryMoyen" />
+        <div id="infoTechHistoryMoyenPicker" class="custom-select"></div>
+
+        <div class="toolbar" style="margin-top:0.75rem;">
+          <button type="button" id="closeInfoTechHistoryBtn" class="btn-neutral">Fermer</button>
+        </div>
+
+        <ul id="infoTechHistoryList" class="infos-tech-list" style="margin-top:0.85rem;"></ul>
+      </div>
+
 
       <!-- Formulaire de mise à jour réservé aux profils isParticipant = true -->
       <div id="panelInfoTech" class="panel card" style="margin-top:0.25rem;">
@@ -1054,6 +1074,16 @@
             toggleInfoTechBtn.style.display = isPart ? "inline-block" : "none";
             panelInfoTech.classList.remove("active");
 
+            const toggleInfoTechHistoryBtn =
+              document.getElementById("toggleInfoTechHistoryBtn");
+            const panelInfoTechHistory =
+              document.getElementById("panelInfoTechHistory");
+            toggleInfoTechHistoryBtn.style.display = isPart
+              ? "inline-block"
+              : "none";
+            panelInfoTechHistory.classList.remove("active");
+
+
             const toggleCarnetAddBtn =
               document.getElementById("toggleCarnetAddBtn");
             const panelCarnetAdd = document.getElementById("panelCarnetAdd");
@@ -1114,6 +1144,9 @@
         document.getElementById("panelCarnetFull").classList.remove("active");
         document.getElementById("carnetFullList").textContent = "";
         document.getElementById("loginForm").reset();
+        document.getElementById("toggleInfoTechHistoryBtn").style.display = "none";
+        document.getElementById("panelInfoTechHistory").classList.remove("active");
+        document.getElementById("infoTechHistoryList").textContent = "";
         appArea.style.display = "none";
         loginCard.style.display = "block";
         statusDiv.textContent = "Déconnecté.";
@@ -1357,6 +1390,104 @@
           document.getElementById("panelInfoTech").classList.remove("active");
           statusDiv.textContent = `Informations techniques mises à jour pour ${moyenVal}.`;
         });
+
+      function populateInfoTechHistoryPicker(selectedAbbrev) {
+        const options = availableMoyens.map((m) => ({
+          value: m.abreviation,
+          label: `${m.moyenName} (${m.abreviation})`,
+        }));
+        const defaultVal =
+          selectedAbbrev || (options.length ? options[0].value : "");
+
+        renderCustomSelect({
+          containerId: "infoTechHistoryMoyenPicker",
+          hiddenInputId: "infoTechHistoryMoyen",
+          options: options,
+          placeholder: "-- Sélectionnez un moyen --",
+          selectedValue: defaultVal,
+          onChange: loadInfoTechHistoryForMoyen,
+        });
+
+        if (defaultVal) {
+          loadInfoTechHistoryForMoyen(defaultVal);
+        }
+      }
+
+      async function loadInfoTechHistoryForMoyen(moyenAbbrev) {
+        const listContainer = document.getElementById("infoTechHistoryList");
+        listContainer.textContent = "";
+
+        if (!moyenAbbrev) return;
+
+        const data = await callApi({
+          action: "get_info_tech_history",
+          moyen: moyenAbbrev,
+        });
+
+        const entries = data.entries || [];
+        if (!entries.length) {
+          const emptyLi = document.createElement("li");
+          emptyLi.className = "info-tech-item";
+          emptyLi.textContent =
+            "Aucun historique d'informations techniques pour ce moyen.";
+          listContainer.appendChild(emptyLi);
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        entries.forEach((entry) => {
+          const li = document.createElement("li");
+          li.className = "info-tech-item";
+
+          const header = document.createElement("div");
+          header.className = "info-tech-header";
+
+          const titleSpan = document.createElement("span");
+          titleSpan.textContent = entry.date
+            ? `Mise à jour du ${formatFrDate(entry.date)}`
+            : "Date non renseignée";
+          header.appendChild(titleSpan);
+
+          const body = document.createElement("p");
+          body.className = "info-tech-body";
+          body.textContent =
+            entry.texte || "Aucune information technique enregistrée.";
+
+          li.appendChild(header);
+          li.appendChild(body);
+          fragment.appendChild(li);
+        });
+        listContainer.appendChild(fragment);
+      }
+
+      document
+        .getElementById("toggleInfoTechHistoryBtn")
+        .addEventListener("click", () => {
+          const panel = document.getElementById("panelInfoTechHistory");
+          document.getElementById("panelInfoTech").classList.remove("active");
+
+          const willOpen = !panel.classList.contains("active");
+          if (willOpen) {
+            panel.classList.add("active");
+            populateInfoTechHistoryPicker(
+              document.getElementById("infoTechHistoryMoyen").value,
+            );
+          } else {
+            panel.classList.remove("active");
+          }
+          statusDiv.textContent = "";
+        });
+
+      document
+        .getElementById("closeInfoTechHistoryBtn")
+        .addEventListener("click", () => {
+          document
+            .getElementById("panelInfoTechHistory")
+            .classList.remove("active");
+          statusDiv.textContent = "";
+        });
+
+
 
       // Réutilise exactement la même structure visuelle pour la dernière sortie et la visualisation complète
       function buildCarnetSortieDetails(containerLi, s) {
