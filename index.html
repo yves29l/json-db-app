@@ -452,6 +452,12 @@
         white-space: pre-line;
         word-break: break-word;
       }
+
+    /* Masqué automatiquement lorsqu'un seul moyen commun est configuré */
+    .single-moyen-hidden {
+      display: none !important;
+    }
+
     </style>
   </head>
   <body>
@@ -884,6 +890,61 @@
       let cachedDeletableCarnetEntries = [];
       let currentEditParticipantIds = [];
 
+        function isSingleMoyen() {
+          return availableMoyens.length === 1;
+        }
+
+        /**
+         * Masque (ou réaffiche) les éléments de sélection d'un moyen commun
+         * et garantit que le champ caché contient l'abréviation du moyen unique.
+         */
+        function applySingleMoyenVisibility() {
+          const hide = isSingleMoyen();
+          const singleAbbrev = hide ? availableMoyens[0].abreviation : "";
+
+          // 1. Groupes de cases à cocher (Ajouter / Modifier une sortie)
+          ["addMoyensGroup", "editMoyensGroup"].forEach((groupId) => {
+            const group = document.getElementById(groupId);
+            if (!group) return;
+            group.classList.toggle("single-moyen-hidden", hide);
+            // Masque également le <label> "Moyens communs utilisés" juste avant
+            const label = group.previousElementSibling;
+            if (label && label.tagName === "LABEL") {
+              label.classList.toggle("single-moyen-hidden", hide);
+            }
+            if (hide) {
+              group.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+                cb.checked = true;
+              });
+            }
+          });
+
+          // 2. Tous les sélecteurs déroulants de moyen commun
+          const pickers = [
+            { hiddenId: "infoTechMoyen", pickerId: "infoTechMoyenPicker" },
+            { hiddenId: "infoTechHistoryMoyen", pickerId: "infoTechHistoryMoyenPicker" },
+            { hiddenId: "carnetAddMoyen", pickerId: "carnetAddMoyenPicker" },
+            { hiddenId: "carnetEditMoyen", pickerId: "carnetEditMoyenPicker" },
+            { hiddenId: "carnetDelMoyen", pickerId: "carnetDelMoyenPicker" },
+            { hiddenId: "carnetFullMoyen", pickerId: "carnetFullMoyenPicker" },
+          ];
+
+          pickers.forEach(({ hiddenId, pickerId }) => {
+            const hidden = document.getElementById(hiddenId);
+            const picker = document.getElementById(pickerId);
+            if (hidden && hide) hidden.value = singleAbbrev;
+            if (picker) {
+              picker.classList.toggle("single-moyen-hidden", hide);
+              // Masque le <label> qui précède l'input hidden (juste avant le picker)
+              const prevEl = hidden ? hidden.previousElementSibling : picker.previousElementSibling;
+              if (prevEl && prevEl.tagName === "LABEL") {
+                prevEl.classList.toggle("single-moyen-hidden", hide);
+              }
+            }
+          });
+        }
+
+
       // Composant sélecteur déroulant personnalisé universel (iOS, Android, Desktop)
       function renderCustomSelect({
         containerId,
@@ -1205,14 +1266,17 @@
               .addEventListener("input", updatePreviews);
           },
         );
+        applySingleMoyenVisibility();
         updatePreviews();
       }
 
       function getCheckedValues(groupId) {
-        return Array.from(
-          document.querySelectorAll(`#${groupId} input:checked`),
-        ).map((cb) => cb.value);
-      }
+          if (isSingleMoyen()) return [availableMoyens[0].abreviation];
+          return Array.from(
+            document.querySelectorAll(`#${groupId} input:checked`),
+          ).map((cb) => cb.value);
+        }
+
 
       function updatePreviews() {
         const editDateInput = document.getElementById("editDate");
@@ -1241,13 +1305,15 @@
       }
 
       function renderApp() {
-        renderSortiesList(cachedRecords);
-        renderInfosTechniques(cachedInfosTechniques);
-        renderDernieresSortiesCarnets(cachedDernieresSortiesCarnets);
-        if (currentUser?.isOrganisateur) {
-          populateOrganizerPickers(cachedRecords);
+          renderSortiesList(cachedRecords);
+          renderInfosTechniques(cachedInfosTechniques);
+          renderDernieresSortiesCarnets(cachedDernieresSortiesCarnets);
+          if (currentUser?.isOrganisateur) {
+            populateOrganizerPickers(cachedRecords);
+          }
+          applySingleMoyenVisibility();
         }
-      }
+
 
       function formatFrDate(dateStr) {
         if (!dateStr) return "";
@@ -2292,8 +2358,11 @@
         });
 
         document.querySelectorAll("#editMoyensGroup input").forEach((cb) => {
-          cb.checked = selected.moyensUtilises.includes(cb.value);
+          cb.checked = isSingleMoyen()
+            ? true
+            : selected.moyensUtilises.includes(cb.value);
         });
+
 
         updatePreviews();
         editForm.style.display = "block";
